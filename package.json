@@ -1,0 +1,23 @@
+{
+	"name": "@oregon-ai-index/present",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "Presentation layer: chart recipes, frames and the chart state model, as Svelte 5 components imported as source.",
+	"svelte": "./src/index.ts",
+	"types": "./src/index.ts",
+	"exports": {
+		".": {
+			"svelte": "./src/index.ts",
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		}
+	},
+	"peerDependencies": {
+		"svelte": "^5.0.0"
+	},
+	"dependencies": {
+		"d3-array": "^3.2.4",
+		"d3-scale": "^4.0.2"
+	}
+}

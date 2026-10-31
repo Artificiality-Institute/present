@@ -1,0 +1,103 @@
+<script lang="ts">
+	/**
+	 * Recipe ranked_bar: entities ranked by value, highest first. The field is context gray, the
+	 * emphasised entity (Oregon) is the emphasis colour with its rank written beside its name, the
+	 * median is a dashed hairline, and numbers appear where a reader looks for them: the emphasised
+	 * row, the first and the last, and any row the pointer is on. Bars start at zero. No axis lines,
+	 * no legend, no box (style/charts.md).
+	 *
+	 * The SVG carries its styling as attributes so it stands alone when exported.
+	 */
+	import { scaleLinear } from 'd3-scale';
+	import { median } from 'd3-array';
+	import type { Row } from '../types';
+	import { geoName } from '../geo';
+	import { fmt, ordinal } from '../format';
+
+	let {
+		rows,
+		emphasis,
+		unit,
+		width = 720,
+		height = null,
+		labelWidth = 150,
+		fontScale = 1
+	}: { rows: Row[]; emphasis: string; unit: string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number } = $props();
+
+	const EMPH = '#C8643C', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', TEXT = '#232323', MUTED = '#6B6B66';
+	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
+
+	let hovered = $state<string | null>(null);
+
+	const ranked = $derived([...rows].sort((a, b) => b.value - a.value));
+	const n = $derived(ranked.length);
+	const med = $derived(median(ranked, (r) => r.value) ?? 0);
+	const top = $derived(6 * fontScale);
+	const bottom = $derived(16 * fontScale);
+	// row height follows the frame when a height is given; otherwise the chart grows with the data
+	const rowHeight = $derived(height ? Math.max(3, (height - top - bottom) / Math.max(n, 1)) : 15 * fontScale);
+	const svgHeight = $derived(height ?? top + n * rowHeight + bottom);
+	// when rows are tighter than the type, name only every k-th row (plus Oregon, first and last)
+	const labelEvery = $derived(Math.max(1, Math.ceil((11 * fontScale * 1.15) / rowHeight)));
+	const valueRight = $derived(64 * fontScale);
+	const x = $derived(
+		scaleLinear()
+			.domain([Math.min(0, ...ranked.map((r) => r.value)), Math.max(0, ...ranked.map((r) => r.value))])
+			.range([labelWidth, width - valueRight])
+	);
+	const fs = $derived(11 * fontScale);
+	const fsNum = $derived(10 * fontScale);
+
+	function show(r: Row, i: number) {
+		return r.geo_id === emphasis || i === 0 || i === n - 1 || hovered === r.geo_id;
+	}
+	const emIndex = $derived(ranked.findIndex((r) => r.geo_id === emphasis));
+	function named(r: Row, i: number) {
+		if (r.geo_id === emphasis || i === 0 || i === n - 1) return true;
+		// every k-th row, but never within k rows of a row that is always named
+		const clear = (j: number) => j < 0 || Math.abs(i - j) >= labelEvery;
+		return i % labelEvery === 0 && clear(emIndex) && clear(n - 1);
+	}
+</script>
+
+<svg
+	viewBox="0 0 {width} {svgHeight}"
+	width={width}
+	height={svgHeight}
+	role="img"
+	aria-label="Ranked bar chart of {n} entities"
+	font-family={LABEL}
+	font-size={fs}
+	style="display:block; max-width:100%; height:auto;"
+>
+	{#each ranked as r, i (r.geo_id)}
+		{@const em = r.geo_id === emphasis}
+		{@const y = top + i * rowHeight}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<g onmouseenter={() => (hovered = r.geo_id)} onmouseleave={() => (hovered = null)}>
+			<title>{geoName(r.geo_id)}: {fmt(r.value, unit)} ({ordinal(i + 1)} of {n})</title>
+			<rect x="0" y={y} width={width} height={rowHeight} fill="transparent" />
+			{#if named(r, i)}
+				<text x={labelWidth - 8} y={y + rowHeight / 2 + fs * 0.35} text-anchor="end" fill={em ? TEXT : MUTED} font-weight={em ? 600 : 400}>
+					{geoName(r.geo_id)}{em ? ` · ${ordinal(i + 1)} of ${n}` : ''}
+				</text>
+			{/if}
+			<rect
+				x={Math.min(x(0), x(r.value))}
+				y={y + rowHeight * 0.15}
+				width={Math.abs(x(r.value) - x(0))}
+				height={rowHeight * 0.7}
+				fill={em ? EMPH : hovered === r.geo_id ? CONTEXT_STRONG : CONTEXT}
+			/>
+			{#if show(r, i)}
+				<text x={Math.max(x(0), x(r.value)) + 5} y={y + rowHeight / 2 + fsNum * 0.35} fill={em ? TEXT : MUTED} font-family={NUM} font-size={fsNum}>
+					{fmt(r.value, unit)}
+				</text>
+			{/if}
+		</g>
+	{/each}
+	{#if n > 2}
+		<line x1={x(med)} x2={x(med)} y1={top - 2} y2={top + n * rowHeight + 2} stroke={CONTEXT_STRONG} stroke-width="0.75" stroke-dasharray="2 3" />
+		<text x={x(med) + 4} y={svgHeight - 3 * fontScale} fill={MUTED} font-size={fsNum}>median {fmt(med, unit)}</text>
+	{/if}
+</svg>
