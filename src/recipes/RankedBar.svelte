@@ -11,18 +11,18 @@
 	import { scaleLinear } from 'd3-scale';
 	import { median } from 'd3-array';
 	import type { Row } from '../types';
-	import { geoName } from '../geo';
 	import { fmt, ordinal } from '../format';
 
 	let {
 		rows,
 		emphasis,
 		unit,
+		name = (id: string) => id,
 		width = 720,
 		height = null,
 		labelWidth = 150,
 		fontScale = 1
-	}: { rows: Row[]; emphasis: string; unit: string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number } = $props();
+	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number } = $props();
 
 	const EMPH = '#C8643C', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', TEXT = '#232323', MUTED = '#6B6B66';
 	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
@@ -49,11 +49,11 @@
 	const fsNum = $derived(10 * fontScale);
 
 	function show(r: Row, i: number) {
-		return r.geo_id === emphasis || i === 0 || i === n - 1 || hovered === r.geo_id;
+		return r.entity === emphasis || i === 0 || i === n - 1 || hovered === r.entity;
 	}
-	const emIndex = $derived(ranked.findIndex((r) => r.geo_id === emphasis));
+	const emIndex = $derived(ranked.findIndex((r) => r.entity === emphasis));
 	function named(r: Row, i: number) {
-		if (r.geo_id === emphasis || i === 0 || i === n - 1) return true;
+		if (r.entity === emphasis || i === 0 || i === n - 1) return true;
 		// every k-th row, but never within k rows of a row that is always named
 		const clear = (j: number) => j < 0 || Math.abs(i - j) >= labelEvery;
 		return i % labelEvery === 0 && clear(emIndex) && clear(n - 1);
@@ -70,16 +70,16 @@
 	font-size={fs}
 	style="display:block; max-width:100%; height:auto;"
 >
-	{#each ranked as r, i (r.geo_id)}
-		{@const em = r.geo_id === emphasis}
+	{#each ranked as r, i (r.entity)}
+		{@const em = r.entity === emphasis}
 		{@const y = top + i * rowHeight}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<g onmouseenter={() => (hovered = r.geo_id)} onmouseleave={() => (hovered = null)}>
-			<title>{geoName(r.geo_id)}: {fmt(r.value, unit)} ({ordinal(i + 1)} of {n})</title>
+		<g onmouseenter={() => (hovered = r.entity)} onmouseleave={() => (hovered = null)}>
+			<title>{name(r.entity)}: {fmt(r.value, unit)} ({ordinal(i + 1)} of {n})</title>
 			<rect x="0" y={y} width={width} height={rowHeight} fill="transparent" />
 			{#if named(r, i)}
 				<text x={labelWidth - 8} y={y + rowHeight / 2 + fs * 0.35} text-anchor="end" fill={em ? TEXT : MUTED} font-weight={em ? 600 : 400}>
-					{geoName(r.geo_id)}{em ? ` · ${ordinal(i + 1)} of ${n}` : ''}
+					{name(r.entity)}{em ? ` · ${ordinal(i + 1)} of ${n}` : ''}
 				</text>
 			{/if}
 			<rect
@@ -87,7 +87,7 @@
 				y={y + rowHeight * 0.15}
 				width={Math.abs(x(r.value) - x(0))}
 				height={rowHeight * 0.7}
-				fill={em ? EMPH : hovered === r.geo_id ? CONTEXT_STRONG : CONTEXT}
+				fill={em ? EMPH : hovered === r.entity ? CONTEXT_STRONG : CONTEXT}
 			/>
 			{#if show(r, i)}
 				<text x={Math.max(x(0), x(r.value)) + 5} y={y + rowHeight / 2 + fsNum * 0.35} fill={em ? TEXT : MUTED} font-family={NUM} font-size={fsNum}>

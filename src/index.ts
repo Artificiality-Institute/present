@@ -1,7 +1,10 @@
 export type * from './types';
 export { geoName } from './geo';
-export { fmt, unitLabel, ordinal } from './format';
-export { defaultState, isAuthored, headline, stateToQuery, stateFromQuery, selectRows } from './state';
+export { fmt, fmtTick, unitLabel, ordinal } from './format';
+export { defaultState, isAuthored, headline, entityName, stateToQuery, stateFromQuery, selectRows, periodDate } from './state';
 export { default as RankedBar } from './recipes/RankedBar.svelte';
+export { default as Line } from './recipes/Line.svelte';
+export { default as SmallMultiples } from './recipes/SmallMultiples.svelte';
+export { default as RankStrip } from './recipes/RankStrip.svelte';
 export { default as ChartFrame } from './frames/ChartFrame.svelte';
 export { default as SourceLine } from './frames/SourceLine.svelte';

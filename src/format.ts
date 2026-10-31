@@ -17,3 +17,9 @@ export function ordinal(n: number): string {
 	const v = n % 100;
 	return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
 }
+
+/** Axis ticks: integers when every tick is whole, else the unit's usual digits. */
+export function fmtTick(value: number, unit: string, ticks: number[]): string {
+	if (ticks.every((t) => Number.isInteger(t))) return Math.abs(value) >= 1000 ? value.toLocaleString('en-US') : String(value);
+	return fmt(value, unit);
+}

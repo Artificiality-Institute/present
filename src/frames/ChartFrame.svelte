@@ -32,7 +32,7 @@
 >
 	<header style="display:flex; align-items:flex-start; gap:24px; margin-bottom:{10 * s.scale}px;">
 		<div style="flex:1; min-width:0;">
-			<h2 class="font-display text-ink-1000" style="font-size: var(--chart-headline); line-height:1.15; letter-spacing:-0.01em; margin:0; font-weight:400;">
+			<h2 class="font-display text-ink-1000" style="font-size: var(--chart-headline); line-height:1.15; letter-spacing:-0.01em; margin:0; font-weight:400; font-feature-settings: 'kern', 'onum';">
 				{headline}
 			</h2>
 			<p class="font-serif text-ink-500" style="font-size: var(--chart-subtitle); line-height:1.35; margin:{4 * s.scale}px 0 0;">{subtitle}</p>

@@ -1,19 +1,25 @@
 /** The Index's chart vocabulary (architecture draft §5.1). A chart definition lives in charts/<id>/chart.yaml. */
 
 export type Frame = 'page' | 'social' | 'slide' | 'print';
+export type Recipe = 'ranked_bar' | 'line' | 'small_multiples' | 'rank_strip';
 
 export interface DataQuery {
 	indicator: string;
-	geo_level: string;
-	/** authored period; explore may change it within `explore.periods` */
-	period: string;
-	/** dims every row must match, e.g. { category: 'High or very high' } */
-	dims?: Record<string, string>;
+	/** one geo level or several (a line can carry US-OR and US on one chart) */
+	geo_level: string | string[];
+	/** authored period for one-period recipes (ranked_bar) */
+	period?: string;
+	/** dims every row must match; a list means any of these values */
+	dims?: Record<string, string | string[]>;
+	/** what a chart's entities are: 'geo' (default) or the name of a dim, e.g. 'series' */
+	entity?: string;
+	/** names for dim-valued entities (geo entities are named from geo ids) */
+	entity_labels?: Record<string, string>;
 }
 
 export interface ChartDefinition {
 	id: string;
-	recipe: 'ranked_bar';
+	recipe: Recipe;
 	status: 'draft' | 'data-checked' | 'design-approved' | 'published';
 	version: number;
 	data: DataQuery;
@@ -22,19 +28,28 @@ export interface ChartDefinition {
 	/** the measure: what is counted, unit, population, period, caveat */
 	subtitle: string;
 	notes?: string;
-	emphasis: { geo: string };
-	/** headline template used when the reader explores away from the authored view */
+	emphasis: { entity: string };
+	/** headline template used when the reader explores away from the authored view: {measure} {period} {range} */
 	template: string;
-	explore: { entities: 'all' | string[]; periods: string[] };
+	explore: {
+		/** default selection: 'all' or a list of entity ids */
+		entities: 'all' | string[];
+		/** periods the one-period control offers (ranked_bar); omit to offer every period the data holds */
+		periods?: string[];
+		/** authored period range for time recipes; omit for everything */
+		range?: [string, string];
+	};
 	frames: Frame[];
 }
 
-/** One observation from a long table, trimmed to what a chart needs. */
+/** One observation from a long table, trimmed to what a chart needs. `entity` is computed from the query. */
 export interface Row {
+	entity: string;
 	geo_id: string;
 	period: string;
 	value: number;
 	unit: string;
+	dims: Record<string, string>;
 	source_ids: string;
 	snapshot_ids: string;
 	step_id: string;
@@ -45,8 +60,11 @@ export interface Row {
 
 /** Explore state: what the reader has changed. The authored view is the default state. */
 export interface ChartState {
+	/** one-period recipes */
 	period: string;
-	/** selected geo ids; null means every entity the data holds */
+	/** time recipes: inclusive range of period strings, null = everything */
+	range: [string, string] | null;
+	/** selected entity ids; null means every entity the data holds */
 	entities: string[] | null;
 	view: 'chart' | 'table';
 }
