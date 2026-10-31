@@ -35,7 +35,7 @@
 	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
 
 	const fs = $derived(11 * fontScale);
-	const ml = $derived(48 * fontScale), mt = $derived(8 * fontScale), mb = $derived(22 * fontScale);
+	const mt = $derived(8 * fontScale), mb = $derived(22 * fontScale);
 	// room for the end labels: the longest name plus a value, or just a value
 	const longest = $derived(Math.max(0, ...[...new Set(rows.map((r) => r.entity))].filter((e) => !faint.includes(e)).map((e) => name(e).length)));
 	const mr = $derived(endLabels === 'none' ? 10 * fontScale : endLabels === 'value' ? 46 * fontScale : Math.min(Math.max(labelRight, longest * 0.56 * fs + 56 * fontScale), width * 0.42));
@@ -58,10 +58,21 @@
 		const pad = (hi - lo) * 0.06;
 		return [lo < 0 || lo > 0 ? lo - pad : 0, hi + pad];
 	});
+	const y0 = $derived(scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
+	const y = $derived(y0);
+	// left gutter follows the widest tick label
+	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...y0.ticks(4).map((t) => fmtTick(t, unit, y0.ticks(4)).length)) * 0.62 * fs));
 	const x = $derived(scaleTime().domain(extent(rows, (r) => periodDate(r.period)) as [Date, Date]).range([ml, width - mr]));
-	const y = $derived(scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
 	const ticks = $derived(y.ticks(4));
-	const xticks = $derived(x.ticks(Math.max(2, Math.min(7, Math.floor((width - ml - mr) / (90 * fontScale))))));
+	// annual data gets one tick per year it holds (thinned to fit); everything else uses the time scale's ticks
+	const annual = $derived(rows.length > 0 && rows.every((r) => /^\d{4}$/.test(r.period)));
+	const maxTicks = $derived(Math.max(2, Math.min(8, Math.floor((width - ml - mr) / (70 * fontScale)))));
+	const xticks = $derived.by(() => {
+		if (!annual) return x.ticks(Math.min(7, maxTicks));
+		const ys = [...new Set(rows.map((r) => r.period))].sort();
+		const step = Math.ceil(ys.length / maxTicks);
+		return ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate);
+	});
 
 	function color(id: string) {
 		return id === emphasis ? EMPH : id === secondary ? SECOND : id === 'US' ? CONTEXT_STRONG : faint.includes(id) ? FAINT : CONTEXT;
@@ -81,7 +92,7 @@
 	});
 	function tickLabel(d: Date) {
 		const span = (+x.domain()[1] - +x.domain()[0]) / 86400000;
-		return span > 900 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+		return annual || span > 900 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 	}
 </script>
 

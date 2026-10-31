@@ -20,7 +20,7 @@ export interface DataQuery {
 export interface ChartDefinition {
 	id: string;
 	recipe: Recipe;
-	status: 'draft' | 'data-checked' | 'design-approved' | 'published';
+	status: 'test' | 'draft' | 'data-checked' | 'design-approved' | 'published';
 	version: number;
 	data: DataQuery;
 	/** the headline: a finding, written by hand */
