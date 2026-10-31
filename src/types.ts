@@ -1,6 +1,7 @@
 /** The Index's chart vocabulary (architecture draft §5.1). A chart definition lives in charts/<id>/chart.yaml. */
 
-export type Frame = 'page' | 'social' | 'slide' | 'print';
+/** page: the web; social 1200x675 (16:9, X and general); card 1200x627 (1.91:1, LinkedIn link card); portrait 1080x1350 (4:5, Instagram and LinkedIn feed); square 1080x1080; slide 1920x1080; print 170 mm wide. */
+export type Frame = 'page' | 'social' | 'card' | 'portrait' | 'square' | 'slide' | 'print';
 export type Recipe = 'ranked_bar' | 'line' | 'small_multiples' | 'rank_strip';
 
 export interface DataQuery {

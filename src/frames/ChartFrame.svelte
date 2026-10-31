@@ -20,6 +20,9 @@
 	const SIZES: Record<Frame, { w: number | null; h: number | null; scale: number; pad: number }> = {
 		page: { w: null, h: null, scale: 1, pad: 0 },
 		social: { w: 1200, h: 675, scale: 1.4, pad: 48 },
+		card: { w: 1200, h: 627, scale: 1.4, pad: 48 },
+		portrait: { w: 1080, h: 1350, scale: 1.5, pad: 56 },
+		square: { w: 1080, h: 1080, scale: 1.45, pad: 56 },
 		slide: { w: 1920, h: 1080, scale: 2.1, pad: 80 },
 		print: { w: 680, h: null, scale: 0.9, pad: 0 }
 	};
