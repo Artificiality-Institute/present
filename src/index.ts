@@ -1,11 +1,14 @@
 export type * from './types';
 export { geoName } from './geo';
 export { fmt, fmtTick, unitLabel, ordinal, bigParts, wrapText } from './format';
-export { defaultState, isAuthored, headline, entityName, stateToQuery, stateFromQuery, selectRows, periodDate } from './state';
+export { onePeriod, defaultState, isAuthored, headline, entityName, stateToQuery, stateFromQuery, selectRows, periodDate } from './state';
 export { default as RankedBar } from './recipes/RankedBar.svelte';
 export { default as Line } from './recipes/Line.svelte';
 export { default as SmallMultiples } from './recipes/SmallMultiples.svelte';
 export { default as RankStrip } from './recipes/RankStrip.svelte';
 export { default as BigNumber } from './recipes/BigNumber.svelte';
+export { default as StackedBar } from './recipes/StackedBar.svelte';
+export { default as Slope } from './recipes/Slope.svelte';
+export { default as Waves } from './recipes/Waves.svelte';
 export { default as ChartFrame } from './frames/ChartFrame.svelte';
 export { default as SourceLine } from './frames/SourceLine.svelte';

@@ -37,6 +37,7 @@
 	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
 
 	const fs = $derived(11 * fontScale);
+	let hovered = $state<string | null>(null);
 	const mt = $derived(8 * fontScale), mb = $derived(22 * fontScale);
 	// room for the end labels: the longest name plus a value, or just a value
 	const longest = $derived(Math.max(0, ...[...new Set(rows.map((r) => r.entity))].filter((e) => !faint.includes(e)).map((e) => name(e).length)));
@@ -77,7 +78,7 @@
 	});
 
 	function color(id: string) {
-		return id === emphasis ? EMPH : id === secondary ? SECOND : id === 'US' ? CONTEXT_STRONG : faint.includes(id) ? FAINT : CONTEXT;
+		return id === emphasis ? EMPH : id === secondary ? SECOND : hovered === id ? CONTEXT_STRONG : id === 'US' ? CONTEXT_STRONG : faint.includes(id) ? FAINT : CONTEXT;
 	}
 	function path(pts: { t: Date; v: number }[]) {
 		return pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
@@ -141,9 +142,13 @@
 	{#each series as [id, pts] (id)}
 		{@const c = color(id)}
 		{@const em = id === emphasis || id === secondary}
-		<path d={path(pts)} fill="none" stroke={c} stroke-width={em ? 1.75 * fontScale : 1.25 * fontScale} stroke-linejoin="round" stroke-linecap="round">
-			<title>{name(id)}</title>
-		</path>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<g onmouseenter={() => (hovered = id)} onmouseleave={() => (hovered = null)}>
+			<path d={path(pts)} fill="none" stroke="transparent" stroke-width={9 * fontScale} />
+			<path d={path(pts)} fill="none" stroke={c} stroke-width={em ? 1.75 * fontScale : hovered === id ? 1.75 * fontScale : 1.25 * fontScale} stroke-linejoin="round" stroke-linecap="round">
+				<title>{name(id)}: {fmt(pts[pts.length - 1].v, unit)} ({pts[pts.length - 1].p})</title>
+			</path>
+		</g>
 		{#if !faint.includes(id)}
 			<circle cx={x(pts[pts.length - 1].t)} cy={y(pts[pts.length - 1].v)} r={2.2 * fontScale} fill={c} />
 		{/if}
@@ -158,7 +163,7 @@
 	{#if endLabels !== 'none'}
 		{#each labels as l (l.id)}
 			{@const em = l.id === emphasis || l.id === secondary}
-			<text x={width - mr + 7 * fontScale} y={l.y + fs * 0.35} fill={em ? TEXT : MUTED} font-weight={em ? 600 : 400} >{#if endLabels === 'name'}{name(l.id)}{/if}<tspan font-family={NUM} font-weight="400" font-size={fs * 0.9} fill={MUTED}>{endLabels === 'name' ? '\u00a0' : ''}{fmt(l.v, unit)}</tspan></text>
+			<text x={width - mr + 7 * fontScale} y={l.y + fs * 0.35} fill={em || hovered === l.id ? TEXT : MUTED} font-weight={em ? 600 : 400} >{#if endLabels === 'name'}{name(l.id)}{/if}<tspan font-family={NUM} font-weight="400" font-size={fs * 0.9} fill={MUTED}>{endLabels === 'name' ? '\u00a0' : ''}{fmt(l.v, unit)}</tspan></text>
 		{/each}
 	{/if}
 </svg>

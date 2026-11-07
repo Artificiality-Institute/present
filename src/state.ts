@@ -1,6 +1,11 @@
 import type { ChartDefinition, ChartState, Row } from './types';
 import { geoName } from './geo';
 
+/** Recipes that show one period at a time (the period control); every other recipe takes a range. */
+export function onePeriod(recipe: string): boolean {
+	return recipe === 'ranked_bar' || recipe === 'stacked_bar';
+}
+
 export function defaultState(def: ChartDefinition): ChartState {
 	return {
 		period: def.data.period ?? '',
@@ -67,7 +72,7 @@ export function stateFromQuery(def: ChartDefinition, query: string, allEntities:
 /** Rows for the current state. One-period recipes take the period; time recipes take the range. */
 export function selectRows(def: ChartDefinition, rows: Row[], s: ChartState): Row[] {
 	const ent = (r: Row) => s.entities === null || s.entities.includes(r.entity);
-	if (def.recipe === 'ranked_bar') return rows.filter((r) => r.period === s.period && ent(r));
+	if (onePeriod(def.recipe)) return rows.filter((r) => r.period === s.period && ent(r));
 	if (def.recipe === 'rank_strip' || def.recipe === 'big_number') {
 		// each entity (a measure) at its own latest period within the range; every geo kept so ranks can be computed
 		const latest = new Map<string, string>();
