@@ -7,8 +7,8 @@
 	 */
 	import { scaleLinear, scaleTime } from 'd3-scale';
 	import { extent } from 'd3-array';
-	import type { Row } from '../types';
-	import { fmt, fmtTick } from '../format';
+	import type { Row, Annotation } from '../types';
+	import { fmt, fmtTick, wrapText } from '../format';
 	import { periodDate } from '../state';
 
 	let {
@@ -25,11 +25,13 @@
 		faint = [] as string[],
 		domain = null as [number, number] | null,
 		endLabels = 'name' as 'name' | 'value' | 'none',
-		showAxis = true
+		showAxis = true,
+		annotations = [] as Annotation[]
 	}: {
 		rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; secondary?: string; width?: number; height?: number;
-		fontScale?: number; labelRight?: number; zero?: boolean; faint?: string[]; domain?: [number, number] | null; endLabels?: 'name' | 'value' | 'none'; showAxis?: boolean;
+		fontScale?: number; labelRight?: number; zero?: boolean; faint?: string[]; domain?: [number, number] | null; endLabels?: 'name' | 'value' | 'none'; showAxis?: boolean; annotations?: Annotation[];
 	} = $props();
+	const SERIF = 'Literata, Georgia, serif';
 
 	const EMPH = '#C8643C', SECOND = '#054364', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', GRID = '#D9D6CC', TEXT = '#232323', MUTED = '#6B6B66', FAINT = '#E3E0D6';
 	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
@@ -90,6 +92,36 @@
 		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
 		return items;
 	});
+	// annotations: at the named entity's point for the period (or its last point). The text goes to whichever
+	// side of the point (right or left, above or below) covers the fewest data points, so it sits in clear space.
+	const notes = $derived.by(() => {
+		const pts_all = series.flatMap(([, pts]) => pts.map((p) => [x(p.t), y(p.v)] as [number, number]));
+		const lh = fs * 1.3;
+		return annotations.map((a) => {
+			const id = a.entity && series.some(([s]) => s === a.entity) ? a.entity : emphasis;
+			const pts = series.find(([s]) => s === id)?.[1] ?? [];
+			const pt = (a.period && pts.find((p) => p.p === a.period)) || pts[pts.length - 1];
+			if (!pt) return null;
+			const px = x(pt.t), py = y(pt.v);
+			const gap = 14 * fontScale;
+			const candidates = (['right', 'left'] as const).flatMap((side) => (['above', 'below'] as const).map((vert) => {
+				const room = side === 'right' ? width - mr - px - gap : px - ml - gap;
+				if (room < fs * 7) return null;
+				const lines = wrapText(a.text, Math.min(34, Math.max(14, Math.floor(room / (fs * 0.5)))));
+				const w = Math.max(...lines.map((l) => l.length)) * fs * 0.5, h = lines.length * lh;
+				const x0 = side === 'right' ? px + gap : px - gap - w;
+				const y0 = vert === 'above' ? py - 10 * fontScale - h : py + 10 * fontScale;
+				if (y0 < mt - fs || y0 + h > height - mb + fs) return null;
+				const pad = 4 * fontScale;
+				const hits = pts_all.filter(([qx, qy]) => qx >= x0 - pad && qx <= x0 + w + pad && qy >= y0 - pad && qy <= y0 + h + pad).length;
+				return { side, vert, lines, x0, y0, w, h, hits, order: (side === 'right' ? 0 : 2) + (vert === 'above' ? 0 : 1) };
+			})).filter((c): c is NonNullable<typeof c> => c !== null).sort((a, b) => a.hits - b.hits || a.order - b.order);
+			const c = candidates[0];
+			if (!c) return null;
+			const tx = c.side === 'right' ? c.x0 : c.x0 + c.w;
+			return { px, py, tx, ty: c.y0 + fs, lines: c.lines, anchor: c.side === 'right' ? 'start' : 'end', lx: c.side === 'right' ? c.x0 - 3 * fontScale : c.x0 + c.w + 3 * fontScale, ly: c.vert === 'above' ? c.y0 + c.h - fs * 0.3 : c.y0 + fs * 0.7 };
+		}).filter((n): n is NonNullable<typeof n> => n !== null);
+	});
 	function tickLabel(d: Date) {
 		const span = (+x.domain()[1] - +x.domain()[0]) / 86400000;
 		return annual || span > 900 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
@@ -115,6 +147,13 @@
 		{#if !faint.includes(id)}
 			<circle cx={x(pts[pts.length - 1].t)} cy={y(pts[pts.length - 1].v)} r={2.2 * fontScale} fill={c} />
 		{/if}
+	{/each}
+	{#each notes as n, i (i)}
+		<circle cx={n.px} cy={n.py} r={3.2 * fontScale} fill="#FFFFFF" stroke={TEXT} stroke-width={1 * fontScale} />
+		<line x1={n.px} y1={n.py} x2={n.lx} y2={n.ly} stroke={CONTEXT_STRONG} stroke-width="0.6" />
+		{#each n.lines as l, k (k)}
+			<text x={n.tx} y={n.ty + k * fs * 1.3} text-anchor={n.anchor} fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>
+		{/each}
 	{/each}
 	{#if endLabels !== 'none'}
 		{#each labels as l (l.id)}

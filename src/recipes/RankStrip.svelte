@@ -6,8 +6,9 @@
 	 * for 'three measures put Oregon in three places' (style/charts.md: dot per wave).
 	 */
 	import { scaleLinear } from 'd3-scale';
-	import type { Row } from '../types';
-	import { fmt, ordinal } from '../format';
+	import type { Row, Annotation } from '../types';
+	import { fmt, ordinal, wrapText } from '../format';
+	const SERIF = 'Literata, Georgia, serif';
 
 	let {
 		rows,
@@ -17,8 +18,9 @@
 		width = 720,
 		rowHeight = 46,
 		labelWidth = 230,
-		fontScale = 1
-	}: { rows: Row[]; emphasis: string; geo?: string; name?: (id: string) => string; width?: number; rowHeight?: number; labelWidth?: number; fontScale?: number } = $props();
+		fontScale = 1,
+		annotations = [] as Annotation[]
+	}: { rows: Row[]; emphasis: string; geo?: string; name?: (id: string) => string; width?: number; rowHeight?: number; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
 
 	const EMPH = '#C8643C', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', GRID = '#D9D6CC', TEXT = '#232323', MUTED = '#6B6B66';
 	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
@@ -39,7 +41,8 @@
 	});
 	const n = $derived(Math.max(1, ...items.map((i) => i.n)));
 	const x = $derived(scaleLinear().domain([1, n]).range([lw, width - right]));
-	const height = $derived(items.length * rh + 26 * fontScale);
+	const caption = $derived(annotations.flatMap((a) => wrapText(a.text, Math.floor(width / (fs * 0.5)))));
+	const height = $derived(items.length * rh + 26 * fontScale + (caption.length ? caption.length * fs * 1.35 + 8 * fontScale : 0));
 </script>
 
 <svg viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Rank strip" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;">
@@ -58,5 +61,8 @@
 			<text x={x(it.rank)} y={cy - 9 * fontScale} text-anchor="middle" fill={TEXT} font-weight="600">{ordinal(it.rank)} of {it.n}</text>
 			<text x={x(it.rank)} y={cy + 16 * fontScale} text-anchor="middle" fill={MUTED} font-family={NUM} font-size={fs * 0.9}>{fmt(it.value, it.unit)}{it.unit === 'percent' ? '%' : ''}</text>
 		{/if}
+	{/each}
+	{#each caption as l, k (k)}
+		<text x={0} y={items.length * rh + 26 * fontScale + 6 * fontScale + (k + 1) * fs * 1.35} fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>
 	{/each}
 </svg>

@@ -10,8 +10,8 @@
 	 */
 	import { scaleLinear } from 'd3-scale';
 	import { median } from 'd3-array';
-	import type { Row } from '../types';
-	import { fmt, ordinal } from '../format';
+	import type { Row, Annotation } from '../types';
+	import { fmt, ordinal, wrapText } from '../format';
 
 	let {
 		rows,
@@ -21,8 +21,10 @@
 		width = 720,
 		height = null,
 		labelWidth = 150,
-		fontScale = 1
-	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number } = $props();
+		fontScale = 1,
+		annotations = [] as Annotation[]
+	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
+	const SERIF = 'Literata, Georgia, serif';
 
 	const EMPH = '#C8643C', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', TEXT = '#232323', MUTED = '#6B6B66';
 	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
@@ -52,6 +54,16 @@
 		return r.entity === emphasis || i === 0 || i === n - 1 || hovered === r.entity;
 	}
 	const emIndex = $derived(ranked.findIndex((r) => r.entity === emphasis));
+	// annotations sit to the right of the named bar (the emphasised one by default), after its value
+	const notes = $derived.by(() => annotations.map((a) => {
+		const i = ranked.findIndex((r) => r.entity === (a.entity ?? emphasis));
+		if (i < 0) return null;
+		const r = ranked[i];
+		const tx = Math.max(x(0), x(r.value)) + 10 * fontScale + fmt(r.value, unit).length * 0.62 * fsNum + 8 * fontScale;
+		const lines = wrapText(a.text, Math.max(16, Math.floor((width - tx) / (fs * 0.5))));
+		const cy = top + i * rowHeight + rowHeight / 2;
+		return { tx, ty: cy + fs * 0.35 - ((lines.length - 1) * fs * 1.3) / 2, lines };
+	}).filter((n): n is NonNullable<typeof n> => n !== null));
 	function named(r: Row, i: number) {
 		if (r.entity === emphasis || i === 0 || i === n - 1) return true;
 		// every k-th row, but never within k rows of a row that is always named
@@ -95,6 +107,11 @@
 				</text>
 			{/if}
 		</g>
+	{/each}
+	{#each notes as nt, i (i)}
+		{#each nt.lines as l, k (k)}
+			<text x={nt.tx} y={nt.ty + k * fs * 1.3} fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>
+		{/each}
 	{/each}
 	{#if n > 2}
 		<line x1={x(med)} x2={x(med)} y1={top - 2} y2={top + n * rowHeight + 2} stroke={CONTEXT_STRONG} stroke-width="0.75" stroke-dasharray="2 3" />

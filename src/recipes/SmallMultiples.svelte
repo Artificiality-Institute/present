@@ -4,7 +4,7 @@
 	 * colour and every other entity faint behind it for context. The emphasised entity's panel comes first.
 	 * Panel titles carry the names, so there is no legend (style/charts.md).
 	 */
-	import type { Row } from '../types';
+	import type { Row, Annotation } from '../types';
 	import Line from './Line.svelte';
 	import { extent } from 'd3-array';
 
@@ -16,8 +16,9 @@
 		width = 720,
 		columns = 3,
 		panelHeight = 150,
-		fontScale = 1
-	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; columns?: number; panelHeight?: number; fontScale?: number } = $props();
+		fontScale = 1,
+		annotations = [] as Annotation[]
+	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; columns?: number; panelHeight?: number; fontScale?: number; annotations?: Annotation[] } = $props();
 
 	const entities = $derived.by(() => {
 		const ids = [...new Set(rows.map((r) => r.entity))];
@@ -36,7 +37,7 @@
 	{#each entities as e (e)}
 		<div>
 			<div style="font-family: Inter, system-ui, sans-serif; font-size:{fs}px; color:{e === emphasis ? '#232323' : '#6B6B66'}; font-weight:{e === emphasis ? 600 : 400}; margin-bottom:{2 * fontScale}px;">{name(e)}</div>
-			<Line {rows} emphasis={e} {unit} {name} width={panelWidth} height={panelHeight} {fontScale} labelRight={34} {domain} faint={entities.filter((o) => o !== e)} endLabels="value" showAxis={true} />
+			<Line {rows} emphasis={e} {unit} {name} width={panelWidth} height={panelHeight} {fontScale} labelRight={34} {domain} faint={entities.filter((o) => o !== e)} endLabels="value" showAxis={true} annotations={annotations.filter((a) => (a.entity ?? emphasis) === e)} />
 		</div>
 	{/each}
 </div>

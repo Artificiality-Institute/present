@@ -41,8 +41,17 @@ export interface ChartDefinition {
 		range?: [string, string];
 	};
 	frames: Frame[];
+	/** sentences placed on the chart near what they explain (style/charts.md rule 9); at most a few */
+	annotations?: Annotation[];
 	/** who moved the chart along the status ladder, and when (written by the studio; see docs/studio-plan.md) */
 	review?: Review;
+}
+
+/** An annotation sits by an entity (a bar, a line end, a panel, a number), at a period on a time axis, or both. Without either it is a caption beneath the chart. */
+export interface Annotation {
+	text: string;
+	entity?: string;
+	period?: string;
 }
 
 export interface Review {

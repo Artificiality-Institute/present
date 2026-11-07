@@ -35,3 +35,15 @@ export function bigParts(value: number, unit: string): { prefix: string; number:
 	if (unit === 'index' || unit.startsWith('index')) return { prefix: '', number: value.toFixed(2), suffix: '' };
 	return { prefix: '', number: num(value), suffix: unit ? ` ${unit}` : '' };
 }
+
+/** Break a sentence into lines of at most `maxChars` characters (word boundaries), for SVG text. */
+export function wrapText(text: string, maxChars: number, maxLines = 4): string[] {
+	const out: string[] = [];
+	let line = '';
+	for (const w of text.split(/\s+/)) {
+		if ((line + ' ' + w).trim().length > maxChars && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim();
+	}
+	if (line) out.push(line);
+	if (out.length > maxLines) { const kept = out.slice(0, maxLines); kept[maxLines - 1] = kept[maxLines - 1].replace(/\W*$/, '') + '…'; return kept; }
+	return out;
+}
