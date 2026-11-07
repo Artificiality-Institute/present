@@ -41,6 +41,19 @@ export interface ChartDefinition {
 		range?: [string, string];
 	};
 	frames: Frame[];
+	/** who moved the chart along the status ladder, and when (written by the studio; see docs/studio-plan.md) */
+	review?: Review;
+}
+
+export interface Review {
+	edited_by?: string;
+	edited_at?: string;
+	checked_by?: string;
+	checked_at?: string;
+	approved_by?: string;
+	approved_at?: string;
+	published_at?: string;
+	note?: string;
 }
 
 /** One observation from a long table, trimmed to what a chart needs. `entity` is computed from the query. */
