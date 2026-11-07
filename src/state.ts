@@ -68,7 +68,7 @@ export function stateFromQuery(def: ChartDefinition, query: string, allEntities:
 export function selectRows(def: ChartDefinition, rows: Row[], s: ChartState): Row[] {
 	const ent = (r: Row) => s.entities === null || s.entities.includes(r.entity);
 	if (def.recipe === 'ranked_bar') return rows.filter((r) => r.period === s.period && ent(r));
-	if (def.recipe === 'rank_strip') {
+	if (def.recipe === 'rank_strip' || def.recipe === 'big_number') {
 		// each entity (a measure) at its own latest period within the range; every geo kept so ranks can be computed
 		const latest = new Map<string, string>();
 		for (const r of rows) if (!s.range || (r.period >= s.range[0] && r.period <= s.range[1])) latest.set(r.entity, [latest.get(r.entity) ?? '', r.period].sort().pop()!);

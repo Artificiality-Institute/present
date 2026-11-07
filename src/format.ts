@@ -23,3 +23,15 @@ export function fmtTick(value: number, unit: string, ticks: number[]): string {
 	if (ticks.every((t) => Number.isInteger(t))) return Math.abs(value) >= 1000 ? value.toLocaleString('en-US') : String(value);
 	return fmt(value, unit);
 }
+
+/** A value for the big-number form: a prefix (currency), the numeral, and a unit word set smaller. */
+export function bigParts(value: number, unit: string): { prefix: string; number: string; suffix: string } {
+	const num = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : Math.abs(v) >= 10 ? v.toFixed(1).replace(/\.0$/, '') : v.toFixed(2).replace(/\.?0+$/, ''));
+	if (unit === 'percent') return { prefix: '', number: num(value), suffix: '%' };
+	if (unit === 'rank') return { prefix: '', number: ordinal(Math.round(value)), suffix: '' };
+	if (unit === 'USD') return { prefix: '$', number: num(value), suffix: '' };
+	const m = unit.match(/^USD (million|billion|thousand)$/);
+	if (m) return { prefix: '$', number: num(value), suffix: ` ${m[1]}` };
+	if (unit === 'index' || unit.startsWith('index')) return { prefix: '', number: value.toFixed(2), suffix: '' };
+	return { prefix: '', number: num(value), suffix: unit ? ` ${unit}` : '' };
+}
