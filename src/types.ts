@@ -114,6 +114,8 @@ export interface SnapshotInfo {
 	method: string;
 	archive_url: string;
 	object_key: string;
+	/** the redistribution review's decision for this snapshot: yes, yes-with-attribution, no, review, pending */
+	redistributable?: string;
 }
 export interface StepInfo {
 	step_id: string;
