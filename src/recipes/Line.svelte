@@ -1,15 +1,20 @@
 <script lang="ts">
 	/**
 	 * Recipe line: entities over time, each named at its right end (no legend). The emphasised entity is
-	 * the emphasis colour, a second entity named in `secondary` is brand blue, 'US' is a stronger gray,
-	 * everything else context gray. Horizontal hairline gridlines only; the latest value is printed
+	 * the emphasis colour, a second entity named in `secondary` is the secondary colour, 'US' is a stronger
+	 * gray, everything else context gray. Horizontal hairline gridlines only; the latest value is printed
 	 * beside each end label (style/charts.md). The same component draws a panel of small multiples.
+	 * Hover: the nearest period gets a hairline, a dot on every series and a readout of each value; a
+	 * hovered series is brought forward with its label.
 	 */
 	import { scaleLinear, scaleTime } from 'd3-scale';
 	import { extent } from 'd3-array';
 	import type { Row, Annotation } from '../types';
 	import { fmt, fmtTick, wrapText } from '../format';
 	import { periodDate } from '../state';
+	import { svgPoint } from '../pointer';
+	import { EMPH, SECOND, CONTEXT, CONTEXT_STRONG, FAINT, GRID, TEXT, MUTED, PAPER, LABEL, NUM, SERIF } from '../palette';
+	import Tooltip from '../frames/Tooltip.svelte';
 
 	let {
 		rows,
@@ -31,13 +36,13 @@
 		rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; secondary?: string; width?: number; height?: number;
 		fontScale?: number; labelRight?: number; zero?: boolean; faint?: string[]; domain?: [number, number] | null; endLabels?: 'name' | 'value' | 'none'; showAxis?: boolean; annotations?: Annotation[];
 	} = $props();
-	const SERIF = 'Literata, Georgia, serif';
 
-	const EMPH = '#C8643C', SECOND = '#054364', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', GRID = '#D9D6CC', TEXT = '#232323', MUTED = '#6B6B66', FAINT = '#E3E0D6';
-	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
+	let svgEl = $state<SVGSVGElement | null>(null);
+	let hovered = $state<string | null>(null);
+	let hoverP = $state<string | null>(null);
+	let pointer = $state<{ x: number; y: number } | null>(null);
 
 	const fs = $derived(11 * fontScale);
-	let hovered = $state<string | null>(null);
 	const mt = $derived(8 * fontScale), mb = $derived(22 * fontScale);
 	// room for the end labels: the longest name plus a value, or just a value
 	const longest = $derived(Math.max(0, ...[...new Set(rows.map((r) => r.entity))].filter((e) => !faint.includes(e)).map((e) => name(e).length)));
@@ -61,10 +66,9 @@
 		const pad = (hi - lo) * 0.06;
 		return [lo < 0 || lo > 0 ? lo - pad : 0, hi + pad];
 	});
-	const y0 = $derived(scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
-	const y = $derived(y0);
+	const y = $derived(scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
 	// left gutter follows the widest tick label
-	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...y0.ticks(4).map((t) => fmtTick(t, unit, y0.ticks(4)).length)) * 0.62 * fs));
+	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...y.ticks(4).map((t) => fmtTick(t, unit, y.ticks(4)).length)) * 0.62 * fs));
 	const x = $derived(scaleTime().domain(extent(rows, (r) => periodDate(r.period)) as [Date, Date]).range([ml, width - mr]));
 	const ticks = $derived(y.ticks(4));
 	// annual data gets one tick per year it holds (thinned to fit); everything else uses the time scale's ticks
@@ -76,6 +80,7 @@
 		const step = Math.ceil(ys.length / maxTicks);
 		return ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate);
 	});
+	const periods = $derived([...new Set(rows.map((r) => r.period))].sort((a, b) => +periodDate(a) - +periodDate(b)));
 
 	function color(id: string) {
 		return id === emphasis ? EMPH : id === secondary ? SECOND : hovered === id ? CONTEXT_STRONG : id === 'US' ? CONTEXT_STRONG : faint.includes(id) ? FAINT : CONTEXT;
@@ -93,6 +98,10 @@
 		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
 		return items;
 	});
+	function tickLabel(d: Date) {
+		const span = (+x.domain()[1] - +x.domain()[0]) / 86400000;
+		return annual || span > 900 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+	}
 	// annotations: at the named entity's point for the period (or its last point). The text goes to whichever
 	// side of the point (right or left, above or below) covers the fewest data points, so it sits in clear space.
 	const notes = $derived.by(() => {
@@ -123,13 +132,32 @@
 			return { px, py, tx, ty: c.y0 + fs, lines: c.lines, anchor: c.side === 'right' ? 'start' : 'end', lx: c.side === 'right' ? c.x0 - 3 * fontScale : c.x0 + c.w + 3 * fontScale, ly: c.vert === 'above' ? c.y0 + c.h - fs * 0.3 : c.y0 + fs * 0.7 };
 		}).filter((n): n is NonNullable<typeof n> => n !== null);
 	});
-	function tickLabel(d: Date) {
-		const span = (+x.domain()[1] - +x.domain()[0]) / 86400000;
-		return annual || span > 900 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+
+	// hover: the nearest period to the pointer, every series' value there
+	function onMove(e: PointerEvent) {
+		if (!svgEl || !periods.length) return;
+		const pt = svgPoint(e, svgEl);
+		pointer = pt;
+		if (pt.x < ml - 6 || pt.x > width - mr + 6) { hoverP = null; return; }
+		let best = periods[0], bd = Infinity;
+		for (const p of periods) { const d = Math.abs(x(periodDate(p)) - pt.x); if (d < bd) { bd = d; best = p; } }
+		hoverP = best;
 	}
+	function onLeave() { hoverP = null; hovered = null; pointer = null; }
+	const readout = $derived.by(() => {
+		if (!hoverP) return null;
+		const at = series
+			.filter(([id]) => !faint.includes(id))
+			.map(([id, pts]) => ({ id, pt: pts.find((p) => p.p === hoverP) }))
+			.filter((s): s is { id: string; pt: { t: Date; v: number; p: string } } => !!s.pt)
+			.sort((a, b) => (a.id === emphasis ? -1 : b.id === emphasis ? 1 : b.pt.v - a.pt.v));
+		if (!at.length) return null;
+		return { px: x(periodDate(hoverP)), at };
+	});
 </script>
 
-<svg viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Line chart" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;">
+<div style="position:relative; width:{width}px; max-width:100%;">
+<svg bind:this={svgEl} viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Line chart" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;" onpointermove={onMove} onpointerleave={onLeave}>
 	{#each ticks as t (t)}
 		<line x1={ml} x2={width - mr} y1={y(t)} y2={y(t)} stroke={t === 0 ? CONTEXT_STRONG : GRID} stroke-width={t === 0 ? 0.75 : 0.5} />
 		{#if showAxis}<text x={ml - 6 * fontScale} y={y(t) + fs * 0.35} text-anchor="end" fill={MUTED} font-family={NUM} font-size={fs * 0.9}>{fmtTick(t, unit, ticks)}</text>{/if}
@@ -139,22 +167,28 @@
 			<text x={x(d)} y={height - mb + fs * 1.3} text-anchor="middle" fill={MUTED} font-size={fs * 0.9}>{tickLabel(d)}</text>
 		{/each}
 	{/if}
+	{#if readout}
+		<line x1={readout.px} x2={readout.px} y1={mt} y2={height - mb} stroke={CONTEXT_STRONG} stroke-width="0.6" stroke-dasharray="2 3" />
+	{/if}
 	{#each series as [id, pts] (id)}
 		{@const c = color(id)}
 		{@const em = id === emphasis || id === secondary}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<g onmouseenter={() => (hovered = id)} onmouseleave={() => (hovered = null)}>
+		<g onpointerenter={() => (hovered = id)} onpointerleave={() => (hovered = null)}>
 			<path d={path(pts)} fill="none" stroke="transparent" stroke-width={9 * fontScale} />
-			<path d={path(pts)} fill="none" stroke={c} stroke-width={em ? 1.75 * fontScale : hovered === id ? 1.75 * fontScale : 1.25 * fontScale} stroke-linejoin="round" stroke-linecap="round">
-				<title>{name(id)}: {fmt(pts[pts.length - 1].v, unit)} ({pts[pts.length - 1].p})</title>
-			</path>
+			<path d={path(pts)} fill="none" stroke={c} stroke-width={em || hovered === id ? 1.75 * fontScale : 1.25 * fontScale} stroke-linejoin="round" stroke-linecap="round" />
 		</g>
 		{#if !faint.includes(id)}
 			<circle cx={x(pts[pts.length - 1].t)} cy={y(pts[pts.length - 1].v)} r={2.2 * fontScale} fill={c} />
 		{/if}
 	{/each}
+	{#if readout}
+		{#each readout.at as s (s.id)}
+			<circle cx={readout.px} cy={y(s.pt.v)} r={3.2 * fontScale} fill={PAPER} stroke={color(s.id)} stroke-width={1.5 * fontScale} />
+		{/each}
+	{/if}
 	{#each notes as n, i (i)}
-		<circle cx={n.px} cy={n.py} r={3.2 * fontScale} fill="#FFFFFF" stroke={TEXT} stroke-width={1 * fontScale} />
+		<circle cx={n.px} cy={n.py} r={3.2 * fontScale} fill={PAPER} stroke={TEXT} stroke-width={1 * fontScale} />
 		<line x1={n.px} y1={n.py} x2={n.lx} y2={n.ly} stroke={CONTEXT_STRONG} stroke-width="0.6" />
 		{#each n.lines as l, k (k)}
 			<text x={n.tx} y={n.ty + k * fs * 1.3} text-anchor={n.anchor} fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>
@@ -163,7 +197,11 @@
 	{#if endLabels !== 'none'}
 		{#each labels as l (l.id)}
 			{@const em = l.id === emphasis || l.id === secondary}
-			<text x={width - mr + 7 * fontScale} y={l.y + fs * 0.35} fill={em || hovered === l.id ? TEXT : MUTED} font-weight={em ? 600 : 400} >{#if endLabels === 'name'}{name(l.id)}{/if}<tspan font-family={NUM} font-weight="400" font-size={fs * 0.9} fill={MUTED}>{endLabels === 'name' ? '\u00a0' : ''}{fmt(l.v, unit)}</tspan></text>
+			<text x={width - mr + 7 * fontScale} y={l.y + fs * 0.35} fill={em || hovered === l.id ? TEXT : MUTED} font-weight={em ? 600 : 400} >{#if endLabels === 'name'}{name(l.id)}{/if}<tspan font-family={NUM} font-weight="400" font-size={fs * 0.9} fill={MUTED}>{endLabels === 'name' ? ' ' : ''}{fmt(l.v, unit)}</tspan></text>
 		{/each}
 	{/if}
 </svg>
+{#if readout && pointer}
+	<Tooltip x={readout.px / width} y={pointer.y / height} title={hoverP ?? ''} rows={readout.at.map((s) => ({ label: name(s.id), value: fmt(s.pt.v, unit), strong: s.id === emphasis || s.id === hovered, color: color(s.id) }))} />
+{/if}
+</div>

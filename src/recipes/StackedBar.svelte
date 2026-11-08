@@ -8,6 +8,9 @@
 	import { scaleLinear } from 'd3-scale';
 	import type { Row, Annotation } from '../types';
 	import { fmt, wrapText } from '../format';
+	import { svgPoint } from '../pointer';
+	import { PARTS, TEXT, MUTED, ON_EMPH, LABEL, NUM, SERIF } from '../palette';
+	import Tooltip from '../frames/Tooltip.svelte';
 
 	let {
 		rows,
@@ -28,10 +31,11 @@
 		width?: number; height?: number | null; labelWidth?: number; fontScale?: number; annotations?: Annotation[];
 	} = $props();
 
-	const COLORS = ['#C8643C', '#6B6B66', '#B8B6AE', '#E3E0D6'];
-	const TEXT = '#232323', MUTED = '#6B6B66', PAPER = '#FFFFFF';
-	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace', SERIF = 'Literata, Georgia, serif';
+	const COLORS = PARTS;
 	const fs = $derived(11 * fontScale), fsNum = $derived(10 * fontScale);
+	let svgEl = $state<SVGSVGElement | null>(null);
+	let hovered = $state<{ id: string; k: number } | null>(null);
+	let pointer = $state<{ x: number; y: number } | null>(null);
 
 	const partIds = $derived.by(() => {
 		const seen = [...new Set(rows.map((r) => r.dims[parts]).filter((v): v is string => v !== undefined))];
@@ -74,7 +78,8 @@
 	}));
 </script>
 
-<svg viewBox="0 0 {width} {svgHeight}" {width} height={svgHeight} role="img" aria-label="Stacked bar chart of {n} entities" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;">
+<div style="position:relative; width:{width}px; max-width:100%;">
+<svg bind:this={svgEl} viewBox="0 0 {width} {svgHeight}" {width} height={svgHeight} role="img" aria-label="Stacked bar chart of {n} entities" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;" onpointermove={(e) => svgEl && (pointer = svgPoint(e, svgEl))} onpointerleave={() => { hovered = null; pointer = null; }}>
 	{#each heads as h (h.k)}
 		<circle cx={h.x0 + 4 * fontScale} cy={fs * 0.9} r={3.5 * fontScale} fill={COLORS[h.k]} />
 		<text x={h.x0 + 11 * fontScale} y={fs * 1.25} fill={TEXT} font-size={fs * 0.95}>{h.name}</text>
@@ -83,16 +88,15 @@
 		{@const em = b.id === emphasis}
 		{@const y = top + i * rowHeight}
 		{#if named(i)}
-			<text x={labelWidth - 8} y={y + rowHeight / 2 + fs * 0.35} text-anchor="end" fill={em ? TEXT : MUTED} font-weight={em ? 600 : 400}>{name(b.id)}</text>
+			<text x={labelWidth - 8} y={y + rowHeight / 2 + fs * 0.35} text-anchor="end" fill={em || hovered?.id === b.id ? TEXT : MUTED} font-weight={em ? 600 : 400}>{name(b.id)}</text>
 		{/if}
 		{#each b.segs as s, k (k)}
 			{@const start = b.segs.slice(0, k).reduce((a, v) => a + v, 0)}
 			{@const w = x(start + s) - x(start)}
-			<rect x={x(start)} y={y + rowHeight * 0.15} width={Math.max(0, w - 1)} height={rowHeight * 0.7} fill={COLORS[k]} opacity={em || n === 1 ? 1 : 0.78}>
-				<title>{name(b.id)} · {partName(partIds[k])}: {fmt(s, share ? 'percent' : unit)}{share ? '%' : ''}</title>
-			</rect>
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<rect x={x(start)} y={y + rowHeight * 0.15} width={Math.max(0, w - 1)} height={rowHeight * 0.7} fill={COLORS[k]} opacity={em || n === 1 || hovered?.id === b.id ? 1 : 0.78} onpointerenter={() => (hovered = { id: b.id, k })} onpointerleave={() => (hovered = null)} />
 			{#if em && w > fsNum * 3 && rowHeight >= fsNum * 1.4}
-				<text x={x(start) + w / 2} y={y + rowHeight / 2 + fsNum * 0.35} text-anchor="middle" fill={k < 2 ? PAPER : TEXT} font-family={NUM} font-size={fsNum}>{fmt(s, share ? 'percent' : unit)}</text>
+				<text x={x(start) + w / 2} y={y + rowHeight / 2 + fsNum * 0.35} text-anchor="middle" fill={k < 2 ? ON_EMPH : TEXT} font-family={NUM} font-size={fsNum}>{fmt(s, share ? 'percent' : unit)}</text>
 			{/if}
 		{/each}
 	{/each}
@@ -100,3 +104,10 @@
 		{#each nt.lines as l, k (k)}<text x={nt.tx} y={nt.ty + k * fs * 1.3} fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>{/each}
 	{/each}
 </svg>
+{#if hovered && pointer}
+	{@const b = bars.find((bb) => bb.id === hovered!.id)}
+	{#if b}
+		<Tooltip x={pointer.x / width} y={pointer.y / svgHeight} title={name(b.id)} rows={b.segs.map((s, k) => ({ label: partName(partIds[k]), value: fmt(s, share ? 'percent' : unit) + (share ? '%' : ''), strong: k === hovered!.k, color: COLORS[k] }))} />
+	{/if}
+{/if}
+</div>

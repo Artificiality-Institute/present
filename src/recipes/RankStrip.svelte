@@ -8,7 +8,9 @@
 	import { scaleLinear } from 'd3-scale';
 	import type { Row, Annotation } from '../types';
 	import { fmt, ordinal, wrapText } from '../format';
-	const SERIF = 'Literata, Georgia, serif';
+	import { svgPoint } from '../pointer';
+	import { EMPH, CONTEXT, GRID, TEXT, MUTED, LABEL, NUM, SERIF } from '../palette';
+	import Tooltip from '../frames/Tooltip.svelte';
 
 	let {
 		rows,
@@ -22,9 +24,10 @@
 		annotations = [] as Annotation[]
 	}: { rows: Row[]; emphasis: string; geo?: string; name?: (id: string) => string; width?: number; rowHeight?: number; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
 
-	const EMPH = '#C8643C', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', GRID = '#D9D6CC', TEXT = '#232323', MUTED = '#6B6B66';
-	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
 	const fs = $derived(11 * fontScale);
+	let svgEl = $state<SVGSVGElement | null>(null);
+	let hovered = $state<string | null>(null);
+	let pointer = $state<{ x: number; y: number } | null>(null);
 	const rh = $derived(rowHeight * fontScale);
 	const right = $derived(56 * fontScale);
 	const longest = $derived(Math.max(0, ...[...new Set(rows.map((r) => r.entity))].map((e) => name(e).length)));
@@ -45,12 +48,15 @@
 	const height = $derived(items.length * rh + 26 * fontScale + (caption.length ? caption.length * fs * 1.35 + 8 * fontScale : 0));
 </script>
 
-<svg viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Rank strip" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;">
+<div style="position:relative; width:{width}px; max-width:100%;">
+<svg bind:this={svgEl} viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Rank strip" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;" onpointermove={(e) => svgEl && (pointer = svgPoint(e, svgEl))} onpointerleave={() => { hovered = null; pointer = null; }}>
 	<text x={x(1)} y={fs} text-anchor="start" fill={MUTED} font-size={fs * 0.9}>1st</text>
 	<text x={x(n)} y={fs} text-anchor="end" fill={MUTED} font-size={fs * 0.9}>{ordinal(n)}</text>
 	{#each items as it, k (it.id)}
 		{@const cy = 22 * fontScale + k * rh + rh / 2}
-		<text x={lw - 10 * fontScale} y={cy - fs * 0.2} text-anchor="end" fill={TEXT}>{name(it.id)}</text>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<rect x="0" y={cy - rh / 2} width={width} height={rh} fill="transparent" onpointerenter={() => (hovered = it.id)} onpointerleave={() => (hovered = null)} />
+		<text x={lw - 10 * fontScale} y={cy - fs * 0.2} text-anchor="end" fill={TEXT} font-weight={hovered === it.id ? 600 : 400}>{name(it.id)}</text>
 		<text x={lw - 10 * fontScale} y={cy + fs * 1.0} text-anchor="end" fill={MUTED} font-size={fs * 0.85}>{it.period}</text>
 		<line x1={x(1)} x2={x(it.n)} y1={cy} y2={cy} stroke={GRID} stroke-width="0.75" />
 		{#each it.ranks as r (r)}
@@ -66,3 +72,10 @@
 		<text x={0} y={items.length * rh + 26 * fontScale + 6 * fontScale + (k + 1) * fs * 1.35} fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>
 	{/each}
 </svg>
+{#if hovered && pointer}
+	{@const it = items.find((i) => i.id === hovered)}
+	{#if it}
+		<Tooltip x={pointer.x / width} y={pointer.y / height} title={name(it.id)} rows={[{ label: 'rank', value: `${ordinal(it.rank)} of ${it.n}`, strong: true }, { label: it.period, value: fmt(it.value, it.unit) + (it.unit === 'percent' ? '%' : '') }]} />
+	{/if}
+{/if}
+</div>

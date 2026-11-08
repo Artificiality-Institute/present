@@ -3,15 +3,16 @@
 	 * Recipe ranked_bar: entities ranked by value, highest first. The field is context gray, the
 	 * emphasised entity (Oregon) is the emphasis colour with its rank written beside its name, the
 	 * median is a dashed hairline, and numbers appear where a reader looks for them: the emphasised
-	 * row, the first and the last, and any row the pointer is on. Bars start at zero. No axis lines,
-	 * no legend, no box (style/charts.md).
-	 *
-	 * The SVG carries its styling as attributes so it stands alone when exported.
+	 * row, the first and the last, and any row the pointer is on, which also gets a readout with its
+	 * rank. Bars start at zero. No axis lines, no legend, no box (style/charts.md).
 	 */
 	import { scaleLinear } from 'd3-scale';
 	import { median } from 'd3-array';
 	import type { Row, Annotation } from '../types';
 	import { fmt, ordinal, wrapText } from '../format';
+	import { svgPoint } from '../pointer';
+	import { EMPH, CONTEXT, CONTEXT_STRONG, TEXT, MUTED, LABEL, NUM, SERIF } from '../palette';
+	import Tooltip from '../frames/Tooltip.svelte';
 
 	let {
 		rows,
@@ -24,12 +25,10 @@
 		fontScale = 1,
 		annotations = [] as Annotation[]
 	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
-	const SERIF = 'Literata, Georgia, serif';
 
-	const EMPH = '#C8643C', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', TEXT = '#232323', MUTED = '#6B6B66';
-	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
-
+	let svgEl = $state<SVGSVGElement | null>(null);
 	let hovered = $state<string | null>(null);
+	let pointer = $state<{ x: number; y: number } | null>(null);
 
 	const ranked = $derived([...rows].sort((a, b) => b.value - a.value));
 	const n = $derived(ranked.length);
@@ -54,6 +53,12 @@
 		return r.entity === emphasis || i === 0 || i === n - 1 || hovered === r.entity;
 	}
 	const emIndex = $derived(ranked.findIndex((r) => r.entity === emphasis));
+	function named(r: Row, i: number) {
+		if (r.entity === emphasis || i === 0 || i === n - 1) return true;
+		// every k-th row, but never within k rows of a row that is always named
+		const clear = (j: number) => j < 0 || Math.abs(i - j) >= labelEvery;
+		return i % labelEvery === 0 && clear(emIndex) && clear(n - 1);
+	}
 	// annotations sit to the right of the named bar (the emphasised one by default), after its value
 	const notes = $derived.by(() => annotations.map((a) => {
 		const i = ranked.findIndex((r) => r.entity === (a.entity ?? emphasis));
@@ -64,15 +69,12 @@
 		const cy = top + i * rowHeight + rowHeight / 2;
 		return { tx, ty: cy + fs * 0.35 - ((lines.length - 1) * fs * 1.3) / 2, lines };
 	}).filter((n): n is NonNullable<typeof n> => n !== null));
-	function named(r: Row, i: number) {
-		if (r.entity === emphasis || i === 0 || i === n - 1) return true;
-		// every k-th row, but never within k rows of a row that is always named
-		const clear = (j: number) => j < 0 || Math.abs(i - j) >= labelEvery;
-		return i % labelEvery === 0 && clear(emIndex) && clear(n - 1);
-	}
+	const hi = $derived(hovered ? ranked.findIndex((r) => r.entity === hovered) : -1);
 </script>
 
+<div style="position:relative; width:{width}px; max-width:100%;">
 <svg
+	bind:this={svgEl}
 	viewBox="0 0 {width} {svgHeight}"
 	width={width}
 	height={svgHeight}
@@ -81,16 +83,17 @@
 	font-family={LABEL}
 	font-size={fs}
 	style="display:block; max-width:100%; height:auto;"
+	onpointermove={(e) => svgEl && (pointer = svgPoint(e, svgEl))}
+	onpointerleave={() => { hovered = null; pointer = null; }}
 >
 	{#each ranked as r, i (r.entity)}
 		{@const em = r.entity === emphasis}
 		{@const y = top + i * rowHeight}
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<g onmouseenter={() => (hovered = r.entity)} onmouseleave={() => (hovered = null)}>
-			<title>{name(r.entity)}: {fmt(r.value, unit)} ({ordinal(i + 1)} of {n})</title>
+		<g onpointerenter={() => (hovered = r.entity)} onpointerleave={() => (hovered = null)}>
 			<rect x="0" y={y} width={width} height={rowHeight} fill="transparent" />
 			{#if named(r, i)}
-				<text x={labelWidth - 8} y={y + rowHeight / 2 + fs * 0.35} text-anchor="end" fill={em ? TEXT : MUTED} font-weight={em ? 600 : 400}>
+				<text x={labelWidth - 8} y={y + rowHeight / 2 + fs * 0.35} text-anchor="end" fill={em || hovered === r.entity ? TEXT : MUTED} font-weight={em ? 600 : 400}>
 					{name(r.entity)}{em ? ` · ${ordinal(i + 1)} of ${n}` : ''}
 				</text>
 			{/if}
@@ -118,3 +121,7 @@
 		<text x={x(med) + 4} y={svgHeight - 3 * fontScale} fill={MUTED} font-size={fsNum}>median {fmt(med, unit)}</text>
 	{/if}
 </svg>
+{#if hovered && hi >= 0 && pointer}
+	<Tooltip x={pointer.x / width} y={(top + hi * rowHeight + rowHeight / 2) / svgHeight} title={ranked[hi].period} rows={[{ label: name(hovered), value: fmt(ranked[hi].value, unit), strong: true }, { label: 'rank', value: `${ordinal(hi + 1)} of ${n}` }, { label: 'median', value: fmt(med, unit) }]} />
+{/if}
+</div>

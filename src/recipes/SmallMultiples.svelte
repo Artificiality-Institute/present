@@ -7,6 +7,7 @@
 	import type { Row, Annotation } from '../types';
 	import Line from './Line.svelte';
 	import { extent } from 'd3-array';
+	import { TEXT, MUTED, LABEL } from '../palette';
 
 	let {
 		rows,
@@ -36,7 +37,7 @@
 <div style="display:grid; grid-template-columns: repeat({columns}, {panelWidth}px); gap: {gap}px; width: {width}px; max-width:100%;">
 	{#each entities as e (e)}
 		<div>
-			<div style="font-family: Inter, system-ui, sans-serif; font-size:{fs}px; color:{e === emphasis ? '#232323' : '#6B6B66'}; font-weight:{e === emphasis ? 600 : 400}; margin-bottom:{2 * fontScale}px;">{name(e)}</div>
+			<div style="font-family: {LABEL}; font-size:{fs}px; color:{e === emphasis ? TEXT : MUTED}; font-weight:{e === emphasis ? 600 : 400}; margin-bottom:{2 * fontScale}px;">{name(e)}</div>
 			<Line {rows} emphasis={e} {unit} {name} width={panelWidth} height={panelHeight} {fontScale} labelRight={34} {domain} faint={entities.filter((o) => o !== e)} endLabels="value" showAxis={true} annotations={annotations.filter((a) => (a.entity ?? emphasis) === e)} />
 		</div>
 	{/each}

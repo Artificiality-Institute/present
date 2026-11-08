@@ -9,6 +9,9 @@
 	import { scaleLinear } from 'd3-scale';
 	import type { Row, Annotation } from '../types';
 	import { fmt, wrapText } from '../format';
+	import { svgPoint } from '../pointer';
+	import { EMPH, CONTEXT, CONTEXT_STRONG, TEXT, MUTED, GRID, LABEL, NUM, SERIF } from '../palette';
+	import Tooltip from '../frames/Tooltip.svelte';
 
 	let {
 		rows,
@@ -21,10 +24,10 @@
 		annotations = [] as Annotation[]
 	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; height?: number; fontScale?: number; annotations?: Annotation[] } = $props();
 
-	const EMPH = '#C8643C', CONTEXT = '#B8B6AE', CONTEXT_STRONG = '#6B6B66', TEXT = '#232323', MUTED = '#6B6B66', GRID = '#D9D6CC';
-	const LABEL = 'Inter, system-ui, sans-serif', NUM = '"JetBrains Mono", ui-monospace, monospace', SERIF = 'Literata, Georgia, serif';
 	const fs = $derived(11 * fontScale), fsNum = $derived(10 * fontScale);
 	let hovered = $state<string | null>(null);
+	let svgEl = $state<SVGSVGElement | null>(null);
+	let pointer = $state<{ x: number; y: number } | null>(null);
 
 	const periods = $derived([...new Set(rows.map((r) => r.period))].sort());
 	const p0 = $derived(periods[0]), p1 = $derived(periods[periods.length - 1]);
@@ -34,6 +37,7 @@
 		return [...by.entries()].filter(([, o]) => o.a !== undefined && o.b !== undefined).map(([id, o]) => ({ id, a: o.a!, b: o.b! }))
 			.sort((x, y) => (x.id === emphasis ? 1 : 0) - (y.id === emphasis ? 1 : 0));
 	});
+	const hov = $derived(hovered ? items.find((i) => i.id === hovered) : undefined);
 	const longest = $derived(Math.max(4, ...items.map((it) => name(it.id).length)));
 	const ml = $derived(Math.min(width * 0.4, longest * 0.56 * fs + fsNum * 4 + 20 * fontScale));
 	const mr = $derived(fsNum * 4 + 12 * fontScale);
@@ -60,7 +64,8 @@
 	}));
 </script>
 
-<svg viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Slope chart" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;">
+<div style="position:relative; width:{width}px; max-width:100%;">
+<svg bind:this={svgEl} viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Slope chart" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;" onpointermove={(e) => svgEl && (pointer = svgPoint(e, svgEl))} onpointerleave={() => { hovered = null; pointer = null; }}>
 	<text x={xa} y={fs} text-anchor="middle" fill={MUTED}>{p0}</text>
 	<text x={xb} y={fs} text-anchor="middle" fill={MUTED}>{p1}</text>
 	<line x1={xa} x2={xa} y1={mt} y2={height - mb} stroke={GRID} stroke-width="0.5" />
@@ -70,7 +75,7 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<g onmouseenter={() => (hovered = it.id)} onmouseleave={() => (hovered = null)}>
 			<line x1={xa} y1={y(it.a)} x2={xb} y2={y(it.b)} stroke="transparent" stroke-width={10 * fontScale} />
-			<line x1={xa} y1={y(it.a)} x2={xb} y2={y(it.b)} stroke={em ? EMPH : hovered === it.id ? CONTEXT_STRONG : CONTEXT} stroke-width={(em ? 2 : hovered === it.id ? 1.8 : 1.1) * fontScale} stroke-linecap="round"><title>{name(it.id)}: {fmt(it.a, unit)} → {fmt(it.b, unit)}</title></line>
+			<line x1={xa} y1={y(it.a)} x2={xb} y2={y(it.b)} stroke={em ? EMPH : hovered === it.id ? CONTEXT_STRONG : CONTEXT} stroke-width={(em ? 2 : hovered === it.id ? 1.8 : 1.1) * fontScale} stroke-linecap="round" />
 		</g>
 		<circle cx={xa} cy={y(it.a)} r={(em ? 3 : 2) * fontScale} fill={em ? EMPH : CONTEXT_STRONG} />
 		<circle cx={xb} cy={y(it.b)} r={(em ? 3 : 2) * fontScale} fill={em ? EMPH : CONTEXT_STRONG} />
@@ -87,3 +92,7 @@
 		{#each nt.lines as l, k (k)}<text x={nt.tx} y={nt.ty + k * fs * 1.3} text-anchor="middle" fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>{/each}
 	{/each}
 </svg>
+{#if hov && pointer}
+	<Tooltip x={pointer.x / width} y={pointer.y / height} title={name(hov.id)} rows={[{ label: p0, value: fmt(hov.a, unit) }, { label: p1, value: fmt(hov.b, unit), strong: true }, { label: 'change', value: (hov.b - hov.a >= 0 ? '+' : '') + fmt(hov.b - hov.a, unit) }]} />
+{/if}
+</div>

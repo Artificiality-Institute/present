@@ -12,3 +12,5 @@ export { default as Slope } from './recipes/Slope.svelte';
 export { default as Waves } from './recipes/Waves.svelte';
 export { default as ChartFrame } from './frames/ChartFrame.svelte';
 export { default as SourceLine } from './frames/SourceLine.svelte';
+export { default as Tooltip } from './frames/Tooltip.svelte';
+export * as palette from './palette';

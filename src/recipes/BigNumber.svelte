@@ -7,6 +7,7 @@
 	 */
 	import type { Row, Annotation } from '../types';
 	import { bigParts, wrapText } from '../format';
+	import { EMPH, TEXT, MUTED, DISPLAY, SERIF, NUM } from '../palette';
 
 	let {
 		rows,
@@ -17,8 +18,6 @@
 		annotations = [] as Annotation[]
 	}: { rows: Row[]; emphasis: string; name?: (id: string) => string; width?: number; fontScale?: number; annotations?: Annotation[] } = $props();
 
-	const EMPH = '#C8643C', TEXT = '#232323', MUTED = '#6B6B66';
-	const DISPLAY = '"Hedvig Letters Serif", Georgia, serif', SERIF = 'Literata, Georgia, serif', NUM = '"JetBrains Mono", ui-monospace, monospace';
 
 	// one item per entity, the emphasised one first; at most three
 	const items = $derived.by(() => {
