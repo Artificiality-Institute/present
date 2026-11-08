@@ -1,4 +1,5 @@
 export type * from './types';
+export type * from './deck';
 export { geoName } from './geo';
 export { fmt, fmtTick, unitLabel, ordinal, bigParts, wrapText } from './format';
 export { onePeriod, defaultState, isAuthored, headline, entityName, stateToQuery, stateFromQuery, selectRows, periodDate } from './state';
@@ -14,3 +15,5 @@ export { default as ChartFrame } from './frames/ChartFrame.svelte';
 export { default as SourceLine } from './frames/SourceLine.svelte';
 export { default as Tooltip } from './frames/Tooltip.svelte';
 export * as palette from './palette';
+export { buildSteps, stepRows, positions } from './deck';
+export { default as TextSlideView } from './slides/TextSlide.svelte';
