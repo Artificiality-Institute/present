@@ -1,0 +1,6 @@
+node_modules
+.preview-build
+# fonts and logos copied from the design kit by `npm run preview`
+preview/public/fonts
+preview/public/assets
+.DS_Store

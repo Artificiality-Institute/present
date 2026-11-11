@@ -1,8 +1,8 @@
 /**
- * Every colour and font a recipe uses, named by role and pointing at the Index's chart tokens
- * (style/design-system/charts.css), whose values are the design kit's palette slots. Recipes never
- * carry a hex: a palette switch in the kit recolours every chart. The frame renderer resolves these
- * variables to literal values when it writes a standalone SVG (site/scripts/render-frames.mjs).
+ * Every colour and font a recipe uses, named by role and pointing at the design kit's chart roles
+ * (@artificiality/design-kit, css/charts.css, version 1.1.0 or later), whose values are the kit's
+ * palette slots. Recipes never carry a hex: a palette switch in the kit recolours every chart. An
+ * app that writes a standalone SVG resolves these variables to literal values when it does so.
  */
 export const EMPH = 'var(--chart-emphasis)';
 export const SECOND = 'var(--chart-secondary)';

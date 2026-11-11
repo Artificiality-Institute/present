@@ -1,9 +1,13 @@
 {
-	"name": "@oregon-ai-index/present",
+	"name": "@artificiality/present",
 	"private": true,
-	"version": "0.0.1",
+	"version": "0.1.0",
 	"type": "module",
-	"description": "Presentation layer: chart recipes, frames and the chart state model, as Svelte 5 components imported as source.",
+	"description": "The Institute's presentation layer: chart recipes, the chart frame and chart state, text slides and deck steps, as Svelte 5 components imported as source. Draws in the design kit's chart grammar.",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/Artificiality-Institute/present"
+	},
 	"svelte": "./src/index.ts",
 	"types": "./src/index.ts",
 	"exports": {
@@ -13,11 +17,34 @@
 			"default": "./src/index.ts"
 		}
 	},
+	"files": [
+		"src",
+		"README.md",
+		"CLAUDE.md"
+	],
+	"scripts": {
+		"preview": "design-kit-install preview/public && vite",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"build": "design-kit-install preview/public && vite build"
+	},
 	"peerDependencies": {
+		"@artificiality/design-kit": ">=1.1.0",
 		"svelte": "^5.0.0"
 	},
 	"dependencies": {
 		"d3-array": "^3.2.4",
 		"d3-scale": "^4.0.2"
+	},
+	"devDependencies": {
+		"@artificiality/design-kit": "git+https://github.com/Artificiality-Institute/design-kit.git#d2d66a9ed65a385ca6c55118d5ca8b9efce944e2",
+		"@sveltejs/vite-plugin-svelte": "^7.2.0",
+		"@tailwindcss/vite": "^4.1.0",
+		"@types/d3-array": "^3.2.1",
+		"@types/d3-scale": "^4.0.9",
+		"svelte": "^5.57.2",
+		"svelte-check": "^4.6.0",
+		"tailwindcss": "^4.1.0",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.0"
 	}
 }

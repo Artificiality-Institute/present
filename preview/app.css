@@ -1,0 +1,4 @@
+/* What an app does: Tailwind, the kit, the kit's theme. The chart roles arrive with the kit. */
+@import 'tailwindcss';
+@import '@artificiality/design-kit';
+@import '@artificiality/design-kit/tailwind';
