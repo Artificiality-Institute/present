@@ -3,6 +3,7 @@
 ## 0.1.1 — 2026-11-12
 
 - **Fixed: a text slide's list had no bullets.** An app's CSS reset removes list markers, and the slide did not ask for them back. Bulleted lists now show a bullet in the emphasis colour, and numbered lists their numbers. **This is a visible change:** every text slide with a list in every deck will be redrawn with markers when an app takes this version. Charts are not affected.
+- `ChartFrame` no longer requires a `chartId`. A chart on a slide or a post has none, and the source line then carries the sources and the publication alone. Found when the studio first drew a chart with the package.
 
 ## 0.1.0 — 2026-11-11
 

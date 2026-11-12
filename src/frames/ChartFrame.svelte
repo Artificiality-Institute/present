@@ -14,10 +14,10 @@
 		headline,
 		subtitle,
 		lineage,
-		chartId,
+		chartId = '',
 		mark = '',
 		children
-	}: { frame?: Frame; headline: string; subtitle: string; lineage: Lineage; chartId: string; mark?: string; children: Snippet } = $props();
+	}: { frame?: Frame; headline: string; subtitle: string; lineage: Lineage; /** the chart's id on the source line; leave out where charts have none (a slide, a post) */ chartId?: string; mark?: string; children: Snippet } = $props();
 
 	const SIZES: Record<Frame, { w: number | null; h: number | null; scale: number; pad: number }> = {
 		page: { w: null, h: null, scale: 1, pad: 0 },
