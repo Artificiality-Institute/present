@@ -36,7 +36,7 @@ Each layer installs the one above it at a pinned version. An app's data, lineage
 Install it beside the design kit (version 1.1.0 or later, which carries the chart roles):
 
 ```bash
-npm install git+https://github.com/Artificiality-Institute/present.git#v0.1.0
+npm install git+https://github.com/Artificiality-Institute/present.git#v0.1.1
 ```
 
 Declare the publication once, in the app's root layout:
@@ -107,7 +107,6 @@ Not yet tested on Vercel or in Actions: the first deploy after the token is adde
 - `RankStrip` takes its geography from the publication's `subject`, and falls back to `US-OR`.
 - `ChartDefinition` carries the Index's status ladder and review fields; an app without them fills in placeholders, or uses the recipes directly with `rowsFromTable`.
 - `SourceLine` needs a `Lineage` even when there is one source.
-- The text slide's list has no bullets (the host's CSS reset removes them); the Index's deck shows this today.
 
 ## Where this is going
 

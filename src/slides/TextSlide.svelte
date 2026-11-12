@@ -51,6 +51,9 @@
 <style>
 	.slide-body :global(p) { margin: 0 0 0.7em; }
 	.slide-body :global(ul), .slide-body :global(ol) { margin: 0 0 0.7em; padding-left: 1.2em; }
+	/* Said outright: an app's CSS reset (Tailwind's) removes list markers, and a slide's list needs them. */
+	.slide-body :global(ul) { list-style: disc outside; }
+	.slide-body :global(ol) { list-style: decimal outside; }
 	.slide-body :global(li) { margin: 0 0 0.35em; }
 	.slide-body :global(li::marker) { color: var(--chart-emphasis); }
 	.slide-body :global(em) { font-style: italic; }

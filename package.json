@@ -1,7 +1,7 @@
 {
 	"name": "@artificiality/present",
 	"private": true,
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"type": "module",
 	"description": "The Institute's presentation layer: chart recipes, the chart frame and chart state, text slides and deck steps, as Svelte 5 components imported as source. Draws in the design kit's chart grammar.",
 	"repository": {

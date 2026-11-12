@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-11-12
+
+- **Fixed: a text slide's list had no bullets.** An app's CSS reset removes list markers, and the slide did not ask for them back. Bulleted lists now show a bullet in the emphasis colour, and numbered lists their numbers. **This is a visible change:** every text slide with a list in every deck will be redrawn with markers when an app takes this version. Charts are not affected.
+
 ## 0.1.0 — 2026-11-11
 
 The package leaves the Oregon AI Index (`packages/present/`, with its history) and becomes a repository of its own, so the Index and the studio draw from one chart system. What the Index's charts and deck look like does not change.
