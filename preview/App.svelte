@@ -2,7 +2,7 @@
 	// The preview: every recipe drawn at the page frame and two share frames, a chart from a plain
 	// table, and the text slides. Look at this page before tagging a version: what you see here is
 	// what every app that installs the package will draw.
-	import { Chart, ChartFrame, RankedBar, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame } from '../src/index';
+	import { Chart, ChartFrame, DivergingRange, Radar, RankedBar, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow } from '../src/index';
 	import { fixtures, lineage } from './fixtures';
 
 	setPublication({ name: 'present preview', subject: 'US-OR' });
@@ -30,6 +30,20 @@
 		{ type: 'text', kicker: 'Method', title: 'A text slide', bodyHtml: '<ul><li><strong>Change over time first.</strong> The default form of any measure is its trend.</li><li>The subject is always marked.</li><li>Every value has a source.</li></ul>' }
 	];
 	const MARK = '/assets/logo-wordmark-black.png';
+
+	// Drawn directly, like a plain-table chart: these two recipes take their own data, not indicator rows.
+	const ranges: RangeRow[] = [
+		{ label: 'Ask questions of it', down: [0, -10], up: [0, 10] },
+		{ label: 'Let it draft the routine', down: [-15, -25], up: [10, 30] },
+		{ label: 'Hand it whole tasks', down: [-20, -35], up: [10, 40] },
+		{ label: 'Build outside your field', up: [30, 60] },
+		{ label: 'Let it watch, you decide', shared: [-5, -20] },
+		{ label: 'Receive others’ AI work', down: [-10, -10] }
+	];
+	const RANGE_DOMAIN: [number, number] = [-35, 60];
+	const spokes = ['Across fields', 'Being there', 'No right answer', 'Genuinely new', 'Good from bad'];
+	// the print frame: 170 mm at 96 px per inch
+	const PRINT_W = Math.round((170 / 25.4) * 96);
 </script>
 
 <main class="mx-auto max-w-[76rem] px-8 py-10">
@@ -68,6 +82,27 @@
 		<p class="mb-4 max-w-[44rem] text-fg-2">No definition, no indicator: four rows and a recipe. This is the way in for a slide or a post.</p>
 		<div style="max-width: 760px;">
 			<RankedBar rows={table} emphasis="Oregon" unit="percent" width={720} />
+		</div>
+	</section>
+
+	<section class="mt-14 border-t border-border pt-6" id="diverging-range">
+		<div class="label mb-4">diverging_range · page and print</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">A fall and a rise from one zero line. Solid is the firm part of each range, pale how far it may go; gray happens on both sides. Panels of a set share a domain.</p>
+		<div style="max-width: 760px;">
+			<DivergingRange rows={ranges} downName="Drifted" upName="Authored" downNote="Shrinks when the draft becomes the decision" upNote="Grows when the choice is yours and you answer for it" sharedLabel="both versions" domain={RANGE_DOMAIN} width={720} labelWidth={200} />
+		</div>
+		<div class="label mb-2 mt-8">print · 170 mm</div>
+		<div data-frame="diverging-range-print" style="width:{PRINT_W}px; background: var(--paper-pure); box-shadow: var(--shadow-md); padding: 0;">
+			<DivergingRange rows={ranges} downName="Drifted" upName="Authored" downNote="Shrinks when the draft becomes the decision" upNote="Grows when the choice is yours and you answer for it" sharedLabel="both versions" domain={RANGE_DOMAIN} width={PRINT_W} labelWidth={190} fontScale={0.85} />
+		</div>
+	</section>
+
+	<section class="mt-14 border-t border-border pt-6" id="radar">
+		<div class="label mb-4">radar · blank for marking, and with values</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">Every ring numbered on every spoke, a dot at every crossing to aim a pen at. With values, the shape in the emphasis colour.</p>
+		<div class="flex flex-wrap items-start gap-6">
+			<div data-frame="radar-blank" style="background: var(--paper-pure); box-shadow: var(--shadow-md);"><Radar {spokes} max={4} width={480} height={360} /></div>
+			<div data-frame="radar-values" style="background: var(--paper-pure); box-shadow: var(--shadow-md);"><Radar {spokes} max={4} values={[3, 1, 2, 4, 3]} width={480} height={360} /></div>
 		</div>
 	</section>
 

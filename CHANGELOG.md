@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — 2026-11-13
+
+Two new recipes, made for the certification workbook and the workshop workbooks that follow it. Nothing an app already draws changes: no existing recipe, role or prop was touched.
+
+- **`DivergingRange`**: for each row, how far something falls and how far it rises, from a shared zero line. Each side is a range, `[firm, furthest]`: the solid bar is the change the evidence is firm about, the pale bar how far it may go, and the value reads "up to −10%", "−10%" or "−15 to −25%". A fall is drawn in `--chart-negative`, a rise in `--chart-positive` (the sign is the message), a change that happens either way in context gray. The two sides are named above the zero line and each side's sentence sits under the chart in its colour, so there is no legend. Pass one `domain` to every panel of a set so their bars compare.
+- **`Radar`**: scores on three to eight spokes that share one scale. Without `values` it is a blank to mark by hand: every ring numbered on every spoke and a dot at every crossing. With `values` the shape is drawn in the emphasis colour.
+- `palette.ts` gains `POS` and `NEG`, the kit's `--chart-positive` and `--chart-negative` roles (design kit 1.1.0 already defines them).
+- `RangeRow`, the row type of `DivergingRange`, is exported from the package.
+- Both recipes are on the preview page, at the page width and the 170 mm print width.
+
 ## 0.1.1 — 2026-11-12
 
 - **Fixed: a text slide's list had no bullets.** An app's CSS reset removes list markers, and the slide did not ask for them back. Bulleted lists now show a bullet in the emphasis colour, and numbered lists their numbers. **This is a visible change:** every text slide with a list in every deck will be redrawn with markers when an app takes this version. Charts are not affected.

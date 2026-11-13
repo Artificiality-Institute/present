@@ -9,6 +9,9 @@ export const SECOND = 'var(--chart-secondary)';
 export const CONTEXT = 'var(--chart-context)';
 export const CONTEXT_STRONG = 'var(--chart-context-strong)';
 export const FAINT = 'var(--chart-context-faint)';
+/** only where the sign is the message: a rise and a fall (diverging_range) */
+export const POS = 'var(--chart-positive)';
+export const NEG = 'var(--chart-negative)';
 export const GRID = 'var(--chart-grid)';
 export const ZERO = 'var(--chart-zero)';
 export const TEXT = 'var(--chart-text)';

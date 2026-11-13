@@ -11,6 +11,8 @@ export { default as BigNumber } from './recipes/BigNumber.svelte';
 export { default as StackedBar } from './recipes/StackedBar.svelte';
 export { default as Slope } from './recipes/Slope.svelte';
 export { default as Waves } from './recipes/Waves.svelte';
+export { default as DivergingRange } from './recipes/DivergingRange.svelte';
+export { default as Radar } from './recipes/Radar.svelte';
 export { default as Chart } from './Chart.svelte';
 export { default as ChartFrame } from './frames/ChartFrame.svelte';
 export { default as SourceLine } from './frames/SourceLine.svelte';

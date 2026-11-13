@@ -138,3 +138,18 @@ export interface Lineage {
 	steps: StepInfo[];
 	extractions: ExtractionInfo[];
 }
+
+/**
+ * One row of a diverging_range chart. Each side is [firm, furthest], signed: the solid bar runs from zero to
+ * `firm`, the pale one from `firm` to `furthest`. [0, -10] reads "up to −10%"; [-10, -10] reads "−10%";
+ * [-15, -25] reads "−15 to −25%". A row with neither side is drawn as its label alone.
+ */
+export interface RangeRow {
+	label: string;
+	/** a fall, drawn left of zero in the negative role */
+	down?: [number, number];
+	/** a rise, drawn right of zero in the positive role */
+	up?: [number, number];
+	/** a change that happens on both sides of the comparison, drawn in context gray */
+	shared?: [number, number];
+}
