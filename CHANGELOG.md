@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-11-14
+
+- **Fixed: a big number with a long unit ran into the next number.** A unit the package has no sign for is written out after the numeral ("42 percent of respondents"), and the numeral's size allowed room for a short one only. The size now allows for the unit's real length. **Visible change:** only big numbers whose unit is longer than about a dozen characters are redrawn, smaller; a big number with "%", "jobs" or no unit is drawn exactly as before.
+- The preview page gains that case.
+
 ## 0.2.0 — 2026-11-13
 
 Two new recipes, made for the certification workbook and the workshop workbooks that follow it. Nothing an app already draws changes: no existing recipe, role or prop was touched.

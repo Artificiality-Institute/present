@@ -60,6 +60,12 @@ export const fixtures: Fixture[] = [
 		rows: [row('here', 'US-OR', '2026', 23, 'percent', { reading: 'here' }), row('there', 'US-WA', '2026', 31, 'percent', { reading: 'there' })]
 	},
 	{
+		// a unit written out in words follows the numeral and must not run into the next column
+		def: def('big-number-long-unit', 'big_number', 'A unit written in words stays inside its column', 'Two readings whose unit is a phrase, not a sign · illustrative values', 'own',
+			{ entity: 'reading', entity_labels: { own: 'could definitely do the task without help', other: 'could definitely do the other task' } }),
+		rows: [row('own', 'XX', '2026', 42, 'percent of respondents', { reading: 'own' }), row('other', 'XX', '2026', 63, 'percent of respondents', { reading: 'other' })]
+	},
+	{
 		def: def('stacked-bar', 'stacked_bar', 'Oregon’s jobs lean a little less toward high exposure', 'Share of employment by AI exposure category, percent, 2025 · illustrative values', 'US-OR',
 			{ period: '2025', parts: 'category', share: true, dims: { category: parts } }),
 		rows: ['OR', 'WA', 'CA', 'ID', 'NV', 'CO'].flatMap((s, k) => [22 + k * 1.5, 30 - k * 0.7, 28 - k * 0.5, 20 - k * 0.3].map((v, j) => row(`US-${s}`, `US-${s}`, '2025', v, 'percent', { category: parts[j] })))
