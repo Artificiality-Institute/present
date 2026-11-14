@@ -34,7 +34,7 @@
 </script>
 
 {#if def.recipe === 'ranked_bar'}
-	<RankedBar {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
+	<RankedBar {rows} {annotations} emphasis={def.emphasis.entity} rank={def.emphasis.rank} {unit} {name} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
 {:else if def.recipe === 'line'}
 	<Line {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'small_multiples'}

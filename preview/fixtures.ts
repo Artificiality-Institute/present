@@ -44,6 +44,12 @@ export const fixtures: Fixture[] = [
 		rows: STATES.map((s, i) => row(`US-${s}`, `US-${s}`, '2026', 34 - i * 1.6 + wobble(i) * 2, 'percent'))
 	},
 	{
+		// a handful of bars: a comparison of two groups, whole percentages as the source printed them
+		def: def('ranked-bar-few', 'ranked_bar', 'People were less sure they could do the task they felt was theirs', 'Percent answering definitely yes, two groups of respondents · illustrative values', 'own',
+			{ period: '2026', entity: 'reading', entity_labels: { own: 'Task that felt theirs', other: 'Task that did not' } }),
+		rows: [row('own', 'XX', '2026', 42, 'percent', { reading: 'own' }), row('other', 'XX', '2026', 63, 'percent', { reading: 'other' })]
+	},
+	{
 		def: def('line', 'line', 'Oregon tracks the national rate, quarter by quarter', 'Share of firms reporting AI use, percent · illustrative values', 'US-OR', { geo_level: ['nation', 'state'] },
 			[{ text: 'The survey question changed here; the series is not continuous across it', entity: 'US-OR', period: '2025Q1' }]),
 		rows: quarters.flatMap((q, i) => [row('US', 'US', q, 4 + i * 1.45 + wobble(i) * 0.8, 'percent'), row('US-OR', 'US-OR', q, 3.2 + i * 1.5 + wobble(i, 3) * 1.6, 'percent')])

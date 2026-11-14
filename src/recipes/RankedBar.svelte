@@ -23,8 +23,9 @@
 		height = null,
 		labelWidth = 150,
 		fontScale = 1,
+		rank = undefined,
 		annotations = [] as Annotation[]
-	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
+	}: { rows: Row[]; emphasis: string; unit: string; rank?: boolean; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
 
 	let svgEl = $state<SVGSVGElement | null>(null);
 	let hovered = $state<string | null>(null);
@@ -49,8 +50,15 @@
 	const fs = $derived(11 * fontScale);
 	const fsNum = $derived(10 * fontScale);
 
+	// a handful of bars is a comparison of groups, not a ranking of peers: every bar gets its value, and the
+	// emphasised one is not told it is "2nd of 2". A definition can say either way with emphasis.rank.
+	const FEW = 4;
+	const showRank = $derived(rank ?? n > FEW);
+	// shares printed as whole numbers in the source are drawn as they were printed: 63%, not 63.0
+	const whole = $derived(unit === 'percent' && ranked.every((r) => Number.isInteger(r.value)));
+	const val = (v: number) => (whole ? `${v}%` : fmt(v, unit));
 	function show(r: Row, i: number) {
-		return r.entity === emphasis || i === 0 || i === n - 1 || hovered === r.entity;
+		return n <= 8 || r.entity === emphasis || i === 0 || i === n - 1 || hovered === r.entity;
 	}
 	const emIndex = $derived(ranked.findIndex((r) => r.entity === emphasis));
 	function named(r: Row, i: number) {
@@ -94,7 +102,7 @@
 			<rect x="0" y={y} width={width} height={rowHeight} fill="transparent" />
 			{#if named(r, i)}
 				<text x={labelWidth - 8} y={y + rowHeight / 2 + fs * 0.35} text-anchor="end" fill={em || hovered === r.entity ? TEXT : MUTED} font-weight={em ? 600 : 400}>
-					{name(r.entity)}{em ? ` · ${ordinal(i + 1)} of ${n}` : ''}
+					{name(r.entity)}{em && showRank ? ` · ${ordinal(i + 1)} of ${n}` : ''}
 				</text>
 			{/if}
 			<rect
@@ -106,7 +114,7 @@
 			/>
 			{#if show(r, i)}
 				<text x={Math.max(x(0), x(r.value)) + 5} y={y + rowHeight / 2 + fsNum * 0.35} fill={em ? TEXT : MUTED} font-family={NUM} font-size={fsNum}>
-					{fmt(r.value, unit)}
+					{val(r.value)}
 				</text>
 			{/if}
 		</g>
@@ -122,6 +130,6 @@
 	{/if}
 </svg>
 {#if hovered && hi >= 0 && pointer}
-	<Tooltip x={pointer.x / width} y={(top + hi * rowHeight + rowHeight / 2) / svgHeight} title={ranked[hi].period} rows={[{ label: name(hovered), value: fmt(ranked[hi].value, unit), strong: true }, { label: 'rank', value: `${ordinal(hi + 1)} of ${n}` }, { label: 'median', value: fmt(med, unit) }]} />
+	<Tooltip x={pointer.x / width} y={(top + hi * rowHeight + rowHeight / 2) / svgHeight} title={ranked[hi].period} rows={[{ label: name(hovered), value: val(ranked[hi].value), strong: true }, ...(showRank ? [{ label: 'rank', value: `${ordinal(hi + 1)} of ${n}` }, { label: 'median', value: fmt(med, unit) }] : [])]} />
 {/if}
 </div>

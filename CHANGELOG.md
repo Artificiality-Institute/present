@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 — 2026-11-14
+
+A ranked bar with a handful of bars is a comparison of groups, not a ranking of peers, and was drawn as if it were one. **Visible changes, ranked bars only:**
+
+- **With four bars or fewer, the emphasised bar no longer says its rank** ("2nd of 2"). With more it does, as before. A definition can decide either way with `emphasis.rank: true | false`.
+- **With eight bars or fewer, every bar prints its value**, not only the first, the last and the emphasised one.
+- **Percentages that are all whole numbers are printed as the source printed them**: "63%", not "63.0". A chart with any fractional value is drawn exactly as before.
+- A ranked bar with more than eight bars and fractional values, which is every ranking of states or countries, does not change.
+
 ## 0.2.1 — 2026-11-14
 
 - **Fixed: a big number with a long unit ran into the next number.** A unit the package has no sign for is written out after the numeral ("42 percent of respondents"), and the numeral's size allowed room for a short one only. The size now allows for the unit's real length. **Visible change:** only big numbers whose unit is longer than about a dozen characters are redrawn, smaller; a big number with "%", "jobs" or no unit is drawn exactly as before.
