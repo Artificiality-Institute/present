@@ -104,7 +104,7 @@ Not yet tested on Vercel or in Actions: the first deploy after the token is adde
 ## Known Index-isms, to lift when a second app needs them lifted
 
 - `geoName` knows the US states and nothing else.
-- `RankStrip` takes its geography from the publication's `subject`, and falls back to `US-OR`.
+- `RankStrip` takes its place from the chart's `emphasis.geo`; a definition without one falls back to the publication's `subject`, then to `US-OR`.
 - `ChartDefinition` carries the Index's status ladder and review fields; an app without them fills in placeholders, or uses the recipes directly with `rowsFromTable`.
 - `SourceLine` needs a `Lineage` even when there is one source.
 

@@ -40,7 +40,7 @@
 {:else if def.recipe === 'small_multiples'}
 	<SmallMultiples {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} columns={G.columns} panelHeight={G.panelHeight} fontScale={G.fontScale} />
 {:else if def.recipe === 'rank_strip'}
-	<RankStrip {rows} {annotations} emphasis={def.emphasis.entity} geo={publication.subject || undefined} {name} width={G.width} fontScale={G.fontScale} />
+	<RankStrip {rows} {annotations} emphasis={def.emphasis.entity} geo={def.emphasis.geo || publication.subject || undefined} {name} width={G.width} fontScale={G.fontScale} />
 {:else if def.recipe === 'stacked_bar'}
 	<StackedBar {rows} {annotations} emphasis={def.emphasis.entity} parts={def.data.parts ?? ''} order={partOrder} share={def.data.share ?? false} {unit} {name} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
 {:else if def.recipe === 'slope'}
