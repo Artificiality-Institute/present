@@ -28,9 +28,11 @@
 	});
 	const n = $derived(Math.max(1, items.length));
 	const col = $derived(width / n);
-	// the numeral shrinks as columns narrow and as the string lengthens
+	// the numeral shrinks as columns narrow and as the string lengthens; a long unit after it ("percent of
+	// respondents") is set at 0.38 of the numeral and takes its real room, so it cannot run into the next column
 	const longest = $derived(Math.max(1, ...items.map((it) => (it.prefix + it.number).length)));
-	const big = $derived(Math.min(72 * fontScale, (col - 24 * fontScale) / (longest * 0.58 + (items.some((it) => it.suffix) ? 3 : 0.4))));
+	const after = $derived(items.some((it) => it.suffix) ? Math.max(3, ...items.map((it) => 0.08 + it.suffix.trim().length * 0.38 * 0.56)) : 0.4);
+	const big = $derived(Math.min(72 * fontScale, (col - 24 * fontScale) / (longest * 0.58 + after)));
 	const fs = $derived(13 * fontScale);
 	const mono = $derived(10.5 * fontScale);
 	const lineH = $derived(fs * 1.3);

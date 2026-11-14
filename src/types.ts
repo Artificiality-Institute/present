@@ -33,7 +33,8 @@ export interface ChartDefinition {
 	/** the measure: what is counted, unit, population, period, caveat */
 	subtitle: string;
 	notes?: string;
-	emphasis: { entity: string };
+	/** entity: the series the chart is about. geo: for a rank strip, the place whose rank is drawn (e.g. "US-OR"); a chart names its own place, so the same chart reads the same in every publication */
+	emphasis: { entity: string; geo?: string };
 	/** headline template used when the reader explores away from the authored view: {measure} {period} {range} */
 	template: string;
 	explore: {

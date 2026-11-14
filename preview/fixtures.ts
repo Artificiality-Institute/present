@@ -22,6 +22,9 @@ function def(id: string, recipe: Recipe, claim: string, subtitle: string, emphas
 	};
 }
 
+// a rank strip names the place whose rank it draws
+const withGeo = (d: ChartDefinition, geo: string): ChartDefinition => ({ ...d, emphasis: { ...d.emphasis, geo } });
+
 export const lineage: Lineage = {
 	indicator: { id: 'preview', name: 'Illustrative measure', unit: 'percent', methods_page: '', family: 'preview' },
 	sources: [{ id: 'PREVIEW-001', dataset_name: 'Illustrative values', publisher: 'present preview', url: '', license: '', latest_vintage: '2026' }],
@@ -50,14 +53,20 @@ export const fixtures: Fixture[] = [
 		rows: ['OR', 'WA', 'CA', 'ID', 'NV', 'CO'].flatMap((s, k) => years.map((y, i) => row(`US-${s}`, `US-${s}`, y, 3 + i * (2.2 + k * 0.25) + wobble(i, k) * 2, 'percent')))
 	},
 	{
-		def: def('rank-strip', 'rank_strip', 'Three measures put Oregon in three places', 'Oregon’s rank among twelve Western states on each measure · illustrative values', 'usage',
-			{ entity: 'series', entity_labels: { usage: 'AI usage per person', people: 'People using generative AI', firms: 'Firms using AI' } }),
+		def: withGeo(def('rank-strip', 'rank_strip', 'Three measures put Oregon in three places', 'Oregon’s rank among twelve Western states on each measure · illustrative values', 'usage',
+			{ entity: 'series', entity_labels: { usage: 'AI usage per person', people: 'People using generative AI', firms: 'Firms using AI' } }), 'US-OR'),
 		rows: ['usage', 'people', 'firms'].flatMap((m, k) => STATES.map((s, i) => row(m, `US-${s}`, '2026', 10 + ((i * (k + 2) + k * 5) % 12) * 2.5 + wobble(i, k), k === 0 ? 'index' : 'percent', { series: m })))
 	},
 	{
 		def: def('big-number', 'big_number', 'One firm in four here reports using AI; next door it is nearly one in three', 'Share of firms reporting AI use in the past two weeks · illustrative values', 'here',
 			{ entity: 'reading', entity_labels: { here: 'of firms in Oregon report using AI', there: 'of firms in Washington' } }),
 		rows: [row('here', 'US-OR', '2026', 23, 'percent', { reading: 'here' }), row('there', 'US-WA', '2026', 31, 'percent', { reading: 'there' })]
+	},
+	{
+		// a unit written out in words follows the numeral and must not run into the next column
+		def: def('big-number-long-unit', 'big_number', 'A unit written in words stays inside its column', 'Two readings whose unit is a phrase, not a sign · illustrative values', 'own',
+			{ entity: 'reading', entity_labels: { own: 'could definitely do the task without help', other: 'could definitely do the other task' } }),
+		rows: [row('own', 'XX', '2026', 42, 'percent of respondents', { reading: 'own' }), row('other', 'XX', '2026', 63, 'percent of respondents', { reading: 'other' })]
 	},
 	{
 		def: def('stacked-bar', 'stacked_bar', 'Oregon’s jobs lean a little less toward high exposure', 'Share of employment by AI exposure category, percent, 2025 · illustrative values', 'US-OR',
