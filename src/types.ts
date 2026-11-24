@@ -156,3 +156,38 @@ export interface RangeRow {
 	/** a change that happens on both sides of the comparison, drawn in context gray */
 	shared?: [number, number];
 }
+
+/** One cause in a shift_stack chart: `key` is the letter drawn on its blocks, `name` what the readout calls it. */
+export interface ShiftCause {
+	key: string;
+	name: string;
+}
+
+/**
+ * One row of a shift_stack chart: where it stands today, and what each cause adds or takes away in each of
+ * two versions of the future, keyed by the cause's `key`. A positive number moves right, a negative left.
+ */
+export interface ShiftRow {
+	label: string;
+	base: number;
+	/** the upper track, drawn in the positive role */
+	up: Record<string, number>;
+	/** the lower track, drawn in the negative role */
+	down: Record<string, number>;
+	/** [low, high] for where the upper track ends, drawn as a thin line */
+	range?: [number, number];
+	/** the number printed at each track's end; the sum of its blocks when left out */
+	upEnd?: number;
+	downEnd?: number;
+}
+
+/** One of several shapes on a radar: a score per spoke, the chart role it is drawn in, and its name for the key. */
+export interface RadarOutline {
+	values: number[];
+	role: 'emphasis' | 'secondary' | 'positive' | 'negative' | 'context';
+	/** tinted inside; for the shape the chart is about */
+	fill?: boolean;
+	dashed?: boolean;
+	/** written once under the chart, beside a sample of the line */
+	name?: string;
+}

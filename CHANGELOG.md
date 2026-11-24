@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — 2026-11-24
+
+A new recipe and a wider radar, both for the certification course's "push out" tool, which had drawn its own. Nothing an existing chart draws has changed.
+
+- **`ShiftStack`** (recipe `shift_stack`): one row for each thing, a line from 0 to `max` with a tick where it stands today. Above the line, what each of a few causes adds in one version of the future, stacked outward from the tick; below, what each takes away in the other. Blocks carry their cause's letter; the upper track is the positive role and the lower the negative, as in `DivergingRange`. A thin line gives the range for the upper track's end; each end is numbered clear of everything drawn on its track. `focus` brings one cause forward and fades the rest. `labelAbove` puts each row's name on its own line, for a narrow screen. Pointing at a block, or tapping it, gives the shared readout: the cause, the row and the size.
+- **`Radar` takes several outlines**: `outlines` draws any number of shapes on the same spokes, each in a chart role (`context`, `positive`, `negative`, `emphasis`, `secondary`), solid or dashed, tinted or not, and names each once under the chart. `rings` chooses which scores get a ring (every whole number still, when left out) and `numbered={false}` leaves off the ring numbers and pen dots, for a long scale such as 0 to 100. A radar drawn without these props is exactly as before.
+- **`Tooltip` can sit above or below a mark**: `place="above" | "below"` centres the readout on a small mark and slides it inward near either edge so it stays in the chart's box; `wrap` lets long lines wrap. The default, beside the pointer on one line, is unchanged, so no existing recipe's readout moves.
+- `types.ts`: `ShiftRow`, `ShiftCause`, `RadarOutline`, all new.
+- The preview page gains a radar with three outlines on 0 to 100, and the new recipe at page width, with one cause brought forward, and narrow.
+
 ## 0.3.0 — 2026-11-24
 
 A new recipe, the table with in-cell bars that the chart style guide names as the form beyond three big numbers and that had not been built.
