@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 — 2026-11-24
+
+A new recipe, the table with in-cell bars that the chart style guide names as the form beyond three big numbers and that had not been built.
+
+- **`BarTable`** (recipe `bar_table`): one row for each thing, one column for each period, group or measure; each cell prints its number and draws it as a thin bar from zero. The row the chart is about is the emphasis colour, the rest context gray; hairlines between rows, no box, no legend. When every cell is in one unit the bars share one scale and compare across the whole table; when columns differ in unit each column has its own scale and names its unit on a second line of its heading. A cell with no value is a dash. In a frame of fixed height the type grows with the room each row has, and a short table sits at the top of a tall frame.
+- **Which column a row of data sits in**: the periods by default, with a period written as a heading ("Mar 2026"); the values of the `parts` dim when the definition names one; or, for a table built from single readings, the definition's new `data.columns`, which gives each entity's column while `entity_labels` gives its row. Rows that share a label are one row of the table.
+- `types.ts`: `Recipe` gains `bar_table`; `DataQuery` gains `columns`.
+- `format.ts`: `cellValue` (a value as a cell prints it) and `periodLabel` (a period as a heading), both new and used only by the new recipe.
+- **One visible change to an existing recipe, big numbers only:** money is recognised in more of the forms the unit list writes. A big number whose unit is `USD trillion`, or `EUR` or `GBP` with or without a scale, now reads "$3 trillion", "€2 billion", "£40 million" where it read "3 USD trillion", "2 EUR billion". A big number in `USD`, `USD thousand`, `USD million` or `USD billion`, or in any other unit, is drawn exactly as before.
+- The preview page gains two tables: groups by three waves in one unit, built from single readings; and six places on three measures in three units, with an empty cell.
+- No other recipe, role or prop was touched.
+
 ## 0.2.2 — 2026-11-14
 
 A ranked bar with a handful of bars is a comparison of groups, not a ranking of peers, and was drawn as if it were one. **Visible changes, ranked bars only:**

@@ -14,6 +14,8 @@
 	import StackedBar from './recipes/StackedBar.svelte';
 	import Slope from './recipes/Slope.svelte';
 	import Waves from './recipes/Waves.svelte';
+	import BarTable from './recipes/BarTable.svelte';
+	import { periodLabel } from './format';
 	import { getPublication } from './publication';
 	const publication = getPublication();
 	let { def, rows, frame = 'page' }: { def: ChartDefinition; rows: Row[]; frame?: Frame } = $props();
@@ -22,6 +24,12 @@
 	const annotations = $derived(def.annotations ?? []);
 	// stacked_bar: the parts in the order the query lists them
 	const partOrder = $derived.by(() => { const v = def.data.parts ? def.data.dims?.[def.data.parts] : undefined; return Array.isArray(v) ? v : v ? [v] : []; });
+	// bar_table: which column a row of data sits in (the definition's own list for a table of single readings, else
+	// the `parts` dim, else the period), the columns in order, and the rows in the order the definition names them
+	const byPeriod = $derived(!def.data.columns && !def.data.parts);
+	const column = (r: Row) => def.data.columns?.[r.entity] ?? (def.data.parts ? r.dims[def.data.parts] : r.period);
+	const columnOrder = $derived(def.data.columns ? [...new Set(Object.values(def.data.columns))] : def.data.parts ? partOrder : [...new Set(rows.map((r) => r.period))].sort());
+	const rowOrder = $derived(def.data.entity_labels ? [...new Set(Object.values(def.data.entity_labels))] : null);
 	const G = $derived({
 		page: { width: 720, height: 300, fontScale: 1, labelWidth: 150, barHeight: null, columns: 3, panelHeight: 150, bigScale: 1 },
 		social: { width: 1104, height: 340, fontScale: 1.2, labelWidth: 200, barHeight: 370, columns: 4, panelHeight: 150, bigScale: 1.7 },
@@ -47,6 +55,8 @@
 	<Slope {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'waves'}
 	<Waves {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
+{:else if def.recipe === 'bar_table'}
+	<BarTable {rows} {annotations} emphasis={def.emphasis.entity} {name} {column} columnName={(c) => (byPeriod ? periodLabel(c) : c)} columns={columnOrder} order={rowOrder} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
 {:else if def.recipe === 'big_number'}
 	<BigNumber {rows} {annotations} emphasis={def.emphasis.entity} {name} width={G.width} fontScale={G.bigScale} />
 {/if}
