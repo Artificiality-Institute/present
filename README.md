@@ -20,7 +20,7 @@ Each layer installs the one above it at a pinned version. An app's data, lineage
 
 | Path | What |
 |---|---|
-| `src/recipes/` | The chart recipes. Eight are drawn from indicator rows: `RankedBar`, `Line`, `SmallMultiples`, `RankStrip`, `BigNumber`, `StackedBar`, `Slope`, `Waves`. Two take their own data and are used directly, like a plain-table chart: `DivergingRange` (a fall and a rise from one zero line, each a firm part and a possible part) and `Radar` (scores on a few spokes, or a blank to mark by hand, as a workbook needs). Each is an SVG; each answers the pointer the same way |
+| `src/recipes/` | The chart recipes. Nine are drawn from indicator rows: `RankedBar`, `Line`, `SmallMultiples`, `RankStrip`, `BigNumber`, `StackedBar`, `Slope`, `Waves`, and `BarTable` (a table with a thin bar in every cell: the form for more numbers than three big numbers can hold). Two take their own data and are used directly, like a plain-table chart: `DivergingRange` (a fall and a rise from one zero line, each a firm part and a possible part) and `Radar` (scores on a few spokes, or a blank to mark by hand, as a workbook needs). Each is an SVG; each answers the pointer the same way |
 | `src/Chart.svelte` | Draws a chart definition at a frame: picks the recipe and gives it that frame's geometry |
 | `src/frames/` | `ChartFrame` (headline, subtitle, chart, source line, at each frame's size), `SourceLine`, `Tooltip` |
 | `src/state.ts` | The explore state of a chart (period, range, entities), its URL form, and which rows it selects |
