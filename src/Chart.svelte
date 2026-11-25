@@ -4,7 +4,7 @@
 	 * pages, share frames, slides and print all draw the same chart at their own size. Wrap it in a
 	 * ChartFrame for the headline, subtitle and source line.
 	 */
-	import type { ChartDefinition, Row, Frame } from './types';
+	import type { ChartDefinition, Row, Frame, RangeMark } from './types';
 	import { entityName } from './state';
 	import RankedBar from './recipes/RankedBar.svelte';
 	import Line from './recipes/Line.svelte';
@@ -15,10 +15,24 @@
 	import Slope from './recipes/Slope.svelte';
 	import Waves from './recipes/Waves.svelte';
 	import BarTable from './recipes/BarTable.svelte';
+	import PairedDots from './recipes/PairedDots.svelte';
+	import Scatter from './recipes/Scatter.svelte';
+	import TileMap from './recipes/TileMap.svelte';
 	import { periodLabel } from './format';
 	import { getPublication } from './publication';
 	const publication = getPublication();
-	let { def, rows, frame = 'page' }: { def: ChartDefinition; rows: Row[]; frame?: Frame } = $props();
+	let { def, rows: given, frame = 'page' }: { def: ChartDefinition; rows: Row[]; frame?: Frame } = $props();
+	// a range around a value: rows the definition's `range` dim marks `low` or `high` are its ends, not values to draw
+	const end = (r: Row) => (def.data.range ? r.dims[def.data.range] : '');
+	const rows = $derived(def.data.range ? given.filter((r) => end(r) !== 'low' && end(r) !== 'high') : given);
+	const ranges = $derived.by((): RangeMark[] => {
+		if (!def.data.range) return [];
+		const m = new Map<string, Partial<RangeMark>>();
+		for (const r of given) if (end(r) === 'low' || end(r) === 'high') { const k = `${r.entity}|${r.period}`; m.set(k, { ...m.get(k), entity: r.entity, period: r.period, [end(r)]: r.value }); }
+		return [...m.values()].filter((g): g is RangeMark => g.low !== undefined && g.high !== undefined);
+	});
+	// scatter: the measure along the bottom is the first value of the `parts` dim, or the rows the app marked `axis: x`
+	const axis = (r: Row): 'x' | 'y' => (def.data.parts ? (r.dims[def.data.parts] === partOrder[0] ? 'x' : 'y') : r.dims.axis === 'x' ? 'x' : 'y');
 	const name = (id: string) => entityName(def, id);
 	const unit = $derived(rows[0]?.unit ?? '');
 	const annotations = $derived(def.annotations ?? []);
@@ -42,9 +56,9 @@
 </script>
 
 {#if def.recipe === 'ranked_bar'}
-	<RankedBar {rows} {annotations} emphasis={def.emphasis.entity} rank={def.emphasis.rank} {unit} {name} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
+	<RankedBar {rows} {ranges} {annotations} emphasis={def.emphasis.entity} rank={def.emphasis.rank} {unit} {name} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
 {:else if def.recipe === 'line'}
-	<Line {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
+	<Line {rows} {ranges} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'small_multiples'}
 	<SmallMultiples {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} columns={G.columns} panelHeight={G.panelHeight} fontScale={G.fontScale} />
 {:else if def.recipe === 'rank_strip'}
@@ -57,6 +71,12 @@
 	<Waves {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'bar_table'}
 	<BarTable {rows} {annotations} emphasis={def.emphasis.entity} {name} {column} columnName={(c) => (byPeriod ? periodLabel(c) : c)} columns={columnOrder} order={rowOrder} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
+{:else if def.recipe === 'paired_dots'}
+	<PairedDots {rows} {annotations} emphasis={def.emphasis.entity} {name} {column} columnName={(c) => (byPeriod ? periodLabel(c) : c)} columns={byPeriod ? null : columnOrder} order={rowOrder} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
+{:else if def.recipe === 'scatter'}
+	<Scatter {rows} {annotations} emphasis={def.emphasis.entity} {name} {axis} xName={def.data.axes?.x ?? ''} yName={def.data.axes?.y ?? ''} width={G.width} height={Math.max(G.height, G.barHeight ?? 0)} fontScale={G.fontScale} />
+{:else if def.recipe === 'tile_map'}
+	<TileMap {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.barHeight} fontScale={G.fontScale} />
 {:else if def.recipe === 'big_number'}
 	<BigNumber {rows} {annotations} emphasis={def.emphasis.entity} {name} width={G.width} fontScale={G.bigScale} />
 {/if}

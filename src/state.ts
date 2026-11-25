@@ -3,7 +3,7 @@ import { geoName } from './geo';
 
 /** Recipes that show one period at a time (the period control); every other recipe takes a range. */
 export function onePeriod(recipe: string): boolean {
-	return recipe === 'ranked_bar' || recipe === 'stacked_bar';
+	return recipe === 'ranked_bar' || recipe === 'stacked_bar' || recipe === 'scatter' || recipe === 'tile_map';
 }
 
 export function defaultState(def: ChartDefinition): ChartState {

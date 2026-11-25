@@ -5,6 +5,8 @@ import type { ChartDefinition, Lineage, Recipe, Row, Annotation, DataQuery } fro
 const STATES = ['WA', 'CA', 'CO', 'UT', 'ID', 'OR', 'NV', 'AZ', 'MT', 'NM', 'WY', 'AK'];
 // a repeatable wobble, so the page draws the same every time
 const wobble = (i: number, j = 0) => ((i * 37 + j * 17) % 23) / 23;
+// the same idea with no visible pattern, for a scatter
+const noise = (i: number) => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
 
 function row(entity: string, geo_id: string, period: string, value: number, unit: string, dims: Record<string, string> = {}): Row {
 	return { entity, geo_id, period, value: Math.round(value * 10) / 10, unit, dims, source_ids: '', snapshot_ids: '', step_id: '', method_version: '', extraction_id: '', flags: '' };
@@ -36,6 +38,8 @@ export interface Fixture { def: ChartDefinition; rows: Row[]; }
 const years = ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'];
 const quarters = ['2023Q1', '2023Q2', '2023Q3', '2023Q4', '2024Q1', '2024Q2', '2024Q3', '2024Q4', '2025Q1', '2025Q2', '2025Q3', '2025Q4', '2026Q1', '2026Q2', '2026Q3'];
 const parts = ['Very high', 'High', 'Moderate', 'Low'];
+const ALL_STATES = ['AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'];
+const COASTAL = ['WA', 'OR', 'CA', 'MA', 'NY', 'NJ', 'CT', 'MD', 'DC', 'VA', 'RI', 'NH', 'CO', 'UT'];
 
 export const fixtures: Fixture[] = [
 	{
@@ -103,5 +107,65 @@ export const fixtures: Fixture[] = [
 		def: def('waves', 'waves', 'Young adults took to chat assistants first, and fastest', 'Share of adults who have ever used a chat assistant, percent, by survey wave · illustrative values', 'young',
 			{ entity: 'age', entity_labels: { all: 'All adults', young: 'Adults 18 to 29' } }),
 		rows: [['2023-03', 14, 33], ['2023-07', 18, 41], ['2024-02', 23, 43], ['2025-06', 34, 58]].flatMap(([p, a, y]) => [row('all', 'US', String(p), Number(a), 'percent', { age: 'all' }), row('young', 'US', String(p), Number(y), 'percent', { age: 'young' })])
+	},
+	{
+		// a before and after for several things, from single readings: each dot its own entity, its row from entity_labels and its group from columns
+		def: def('paired-dots', 'paired_dots', 'Trust fell most where the stakes are highest', 'Share who would trust an AI system with each task, percent, two waves of one survey · illustrative values', '',
+			{ entity: 'reading',
+				entity_labels: Object.fromEntries(['Summarise a document', 'Draft an email', 'Screen job applicants', 'Give medical advice', 'Decide a loan', 'Tutor a child'].flatMap((t, i) => [[`t${i}a`, t], [`t${i}b`, t]])),
+				columns: Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap((i) => [[`t${i}a`, '2024'], [`t${i}b`, '2026']])) }),
+		rows: [[71, 74], [64, 69], [38, 24], [41, 29], [33, 21], [47, 44]].flatMap(([a, b], i) => [row(`t${i}a`, 'XX', '2024', a, 'percent', { reading: `t${i}a` }), row(`t${i}b`, 'XX', '2026', b, 'percent', { reading: `t${i}b` })])
+	},
+	{
+		// two groups across places, one place the subject: its row carries the colour and the rest are gray
+		def: def('paired-dots-groups', 'paired_dots', 'In Oregon the gap between large and small firms is among the widest', 'Share of firms using AI, percent, by firm size, six Western states, 2026 · illustrative values', 'US-OR',
+			{ period: '2026', parts: 'size', dims: { size: ['Small firms', 'Large firms'] } }),
+		rows: ['WA', 'CA', 'OR', 'CO', 'ID', 'NV'].flatMap((s, k) => [row(`US-${s}`, `US-${s}`, '2026', 21 - k * 1.7 + wobble(k) * 2, 'percent', { size: 'Small firms' }), row(`US-${s}`, `US-${s}`, '2026', 44 - k * 2.6 + wobble(k, 2) * 9, 'percent', { size: 'Large firms' })])
+	},
+	{
+		// a line with a range around every value of the series it is about: a margin of error from a survey
+		def: def('line-range', 'line', 'Oregon’s rate has risen by more than its margin of error', 'Share of firms reporting AI use, percent, with the survey’s margin of error for Oregon · illustrative values', 'US-OR', { geo_level: ['nation', 'state'], range: 'bound' }),
+		rows: quarters.flatMap((q, i) => { const v = 3.2 + i * 1.5 + wobble(i, 3) * 1.6, m = 2.6 - i * 0.06; return [row('US', 'US', q, 4 + i * 1.45 + wobble(i) * 0.8, 'percent'), row('US-OR', 'US-OR', q, v, 'percent'), row('US-OR', 'US-OR', q, v - m, 'percent', { bound: 'low' }), row('US-OR', 'US-OR', q, v + m, 'percent', { bound: 'high' })]; })
+	},
+	{
+		// a ranked bar with a range around each value: where the ranges overlap, the order is not settled
+		def: def('ranked-bar-range', 'ranked_bar', 'Four states cannot be told apart once the margins are drawn', 'Share of firms reporting AI use, percent, 2026, with each survey estimate’s margin of error · illustrative values', 'US-OR', { period: '2026', range: 'bound' }),
+		rows: STATES.slice(0, 8).flatMap((s, i) => { const v = 34 - i * 1.6 + wobble(i) * 2, m = 1.4 + wobble(i, 5) * 2.2; return [row(`US-${s}`, `US-${s}`, '2026', v, 'percent'), row(`US-${s}`, `US-${s}`, '2026', v - m, 'percent', { bound: 'low' }), row(`US-${s}`, `US-${s}`, '2026', v + m, 'percent', { bound: 'high' })]; })
+	},
+	{
+		// two measures set against each other: the first value of the `parts` dim runs along the bottom
+		def: def('scatter', 'scatter', 'Oregon uses AI more than its incomes would predict', 'Share of adults using generative AI against median household income, the states and the nation, 2026 · illustrative values', 'US-OR',
+			{ geo_level: ['nation', 'state'], period: '2026', parts: 'measure', dims: { measure: ['income', 'use'] }, axes: { x: 'Median household income', y: 'Adults using generative AI' } },
+			[{ text: 'Seven points above states of similar income', entity: 'US-OR' }]),
+		rows: [...ALL_STATES.map((s, i) => { const inc = 58 + noise(i) * 44; return [s, inc, 14 + (inc - 58) * 0.42 + (noise(i + 100) - 0.5) * 12 + (s === 'OR' ? 7 : 0)] as const; }), ['', 80.6, 24.1] as const]
+			.flatMap(([s, inc, use]) => [row(s ? `US-${s}` : 'US', s ? `US-${s}` : 'US', '2026', Math.round(inc * 1000), 'USD', { measure: 'income' }), row(s ? `US-${s}` : 'US', s ? `US-${s}` : 'US', '2026', use, 'percent', { measure: 'use' })])
+	},
+	{
+		def: def('tile-map', 'tile_map', 'AI use by firms is highest on the two coasts', 'Share of firms reporting AI use, percent, every state and the District of Columbia, 2026 · illustrative values', 'US-OR', { period: '2026' }),
+		rows: ALL_STATES.map((s, i) => row(`US-${s}`, `US-${s}`, '2026', 11 + (COASTAL.includes(s) ? 11 : 0) + wobble(i, 6) * 13, 'percent'))
 	}
+];
+
+// The two recipes below take their own rows, not indicator rows.
+export const events: import('../src/index').TimelineEvent[] = [
+	...Array.from({ length: 70 }, (_, i) => ({ date: `${2019 + Math.floor((i * 7.3) % 8)}-${String(1 + ((i * 5) % 12)).padStart(2, '0')}`, label: `A bill introduced in a state legislature (${i + 1})`, lane: 'State law' })),
+	...Array.from({ length: 34 }, (_, i) => ({ date: `${2022 + Math.floor((i * 3.1) % 5)}-${String(1 + ((i * 7) % 12)).padStart(2, '0')}`, label: `A model or product released (${i + 1})`, lane: 'Products' })),
+	...Array.from({ length: 16 }, (_, i) => ({ date: `${2020 + Math.floor((i * 2.3) % 7)}-${String(1 + ((i * 11) % 12)).padStart(2, '0')}`, label: `A federal action (${i + 1})`, lane: 'Federal' })),
+	{ date: '2022-11-30', label: 'A chat assistant opens to the public', lane: 'Products', emphasis: true },
+	{ date: '2025-02', label: 'Reasoning models arrive', lane: 'Products', emphasis: true },
+	{ date: '2023-10-30', label: 'Executive order on AI', lane: 'Federal', emphasis: true },
+	{ date: '2024-05', label: 'First state AI act signed', lane: 'State law', emphasis: true },
+	{ date: '2025-01', label: 'The order is withdrawn', lane: 'Federal', emphasis: true },
+	{ date: '2026-03', label: 'Oregon passes its disclosure law', lane: 'State law', emphasis: true }
+];
+export const flows: import('../src/index').FlowRow[] = [
+	{ from: 'Chip maker', to: 'Model lab', value: 100 },
+	{ from: 'Model lab', to: 'Cloud provider', value: 300 },
+	{ from: 'Cloud provider', to: 'Chip maker', value: 120 },
+	{ from: 'Model lab', to: 'Chip maker', value: 40 },
+	{ from: 'Investors', to: 'Model lab', value: 110 },
+	{ from: 'Software firms', to: 'Model lab', value: 35 },
+	{ from: 'Software firms', to: 'Cloud provider', value: 90 },
+	{ from: 'Cloud provider', to: 'Data centre builders', value: 150 },
+	{ from: 'Investors', to: 'Data centre builders', value: 60 }
 ];

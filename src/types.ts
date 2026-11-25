@@ -2,7 +2,7 @@
 
 /** page: the web; social 1200x675 (16:9, X and general); card 1200x627 (1.91:1, LinkedIn link card); portrait 1080x1350 (4:5, Instagram and LinkedIn feed); square 1080x1080; slide 1920x1080; print 170 mm wide. */
 export type Frame = 'page' | 'social' | 'card' | 'portrait' | 'square' | 'slide' | 'print';
-export type Recipe = 'ranked_bar' | 'line' | 'small_multiples' | 'rank_strip' | 'big_number' | 'stacked_bar' | 'slope' | 'waves' | 'bar_table';
+export type Recipe = 'ranked_bar' | 'line' | 'small_multiples' | 'rank_strip' | 'big_number' | 'stacked_bar' | 'slope' | 'waves' | 'bar_table' | 'paired_dots' | 'scatter' | 'tile_map';
 
 export interface DataQuery {
 	indicator: string;
@@ -22,6 +22,12 @@ export interface DataQuery {
 	columns?: Record<string, string>;
 	/** stacked_bar: normalise every bar to 100 */
 	share?: boolean;
+	/** line, ranked_bar: the dim that marks the ends of a range around a value (a margin, an interval). A row whose value of that dim is `low` or `high` is an end of the range for its entity and period; every other row is a value */
+	range?: string;
+	/** scatter: a second indicator, set along the bottom against this one. The app loads its rows beside the chart's own and marks each with `dims.axis: 'x'`. Without it the two measures are the first two values of the `parts` dim (the first along the bottom) */
+	against?: string;
+	/** scatter: the few words written on each axis */
+	axes?: { x: string; y: string };
 }
 
 export interface ChartDefinition {
@@ -140,6 +146,32 @@ export interface Lineage {
 	snapshots: SnapshotInfo[];
 	steps: StepInfo[];
 	extractions: ExtractionInfo[];
+}
+
+/** The ends of a range around one value (line, ranked_bar): a margin of error, an interval, a low and a high estimate. */
+export interface RangeMark {
+	entity: string;
+	period: string;
+	low: number;
+	high: number;
+}
+
+/** One event on a timeline. `date` is a period as the charts write them (2026, 2026-03, 2026-03-15, 2026Q1). */
+export interface TimelineEvent {
+	date: string;
+	/** what happened, in a few words */
+	label: string;
+	/** the row of the timeline the event sits on; events with no lane share one unnamed row */
+	lane?: string;
+	/** named on the chart and drawn in the emphasis colour; the rest are marks a reader can point at */
+	emphasis?: boolean;
+}
+
+/** One flow of money on a flow chart: who pays, who is paid, how much. */
+export interface FlowRow {
+	from: string;
+	to: string;
+	value: number;
 }
 
 /**

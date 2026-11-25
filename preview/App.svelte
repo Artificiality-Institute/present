@@ -2,8 +2,8 @@
 	// The preview: every recipe drawn at the page frame and two share frames, a chart from a plain
 	// table, and the text slides. Look at this page before tagging a version: what you see here is
 	// what every app that installs the package will draw.
-	import { Chart, ChartFrame, DivergingRange, Radar, RankedBar, ShiftStack, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow, type ShiftRow } from '../src/index';
-	import { fixtures, lineage } from './fixtures';
+	import { Chart, ChartFrame, DivergingRange, Flow, Radar, RankedBar, ShiftStack, Timeline, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow, type ShiftRow } from '../src/index';
+	import { fixtures, lineage, events, flows } from './fixtures';
 
 	setPublication({ name: 'present preview', subject: 'US-OR' });
 
@@ -141,6 +141,37 @@
 		<div class="mt-8 flex flex-wrap items-start gap-10">
 			<div style="max-width: 620px;"><ShiftStack rows={shifts} {causes} upName="if I stay the author" downName="if it drifts" focus="B" width={620} labelWidth={210} /></div>
 			<div data-frame="shift-stack-narrow" style="width: 350px;"><ShiftStack rows={shifts} {causes} upName="if I stay the author" downName="if it drifts" width={350} labelAbove /></div>
+		</div>
+	</section>
+
+	<section class="mt-14 border-t border-border pt-6" id="timeline">
+		<div class="label mb-4">timeline · page and narrow</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">A mark for every dated event, a row for each kind. The few the chart is about are named; point at any other mark for its event.</p>
+		<div data-frame="timeline-page" style="max-width: 760px;">
+			<ChartFrame frame="page" headline="State law arrived after the products did, and has not slowed" subtitle="Dated events in three kinds, 2019 to 2026 · illustrative" {lineage} chartId="timeline">
+				<Timeline {events} lanes={['Products', 'Federal', 'State law']} width={720} />
+			</ChartFrame>
+		</div>
+		<div class="mt-8" data-frame="timeline-narrow" style="width: 380px;"><Timeline {events} lanes={['Products', 'Federal', 'State law']} width={380} labelWidth={74} /></div>
+	</section>
+
+	<section class="mt-14 border-t border-border pt-6" id="flow">
+		<div class="label mb-4">flow · page and slide</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">Who pays on the left, who is paid on the right, a band as thick as the amount. A party that does both stands on both sides. The one the chart is about carries the colour: what it pays out in the emphasis colour, what it is paid in the secondary.</p>
+		<div data-frame="flow-page" style="max-width: 760px;">
+			<ChartFrame frame="page" headline="The model lab pays out more than twice what it takes in" subtitle="Committed payments between five kinds of party, USD billion · illustrative values" {lineage} chartId="flow">
+				<Flow rows={flows} emphasis="Model lab" unit="USD billion" width={720} height={380} />
+			</ChartFrame>
+		</div>
+		<div class="mt-8">
+			<div class="label mb-2">slide · 1920 × 1080</div>
+			<div data-frame="flow-slide" style="width:{1920 * 0.3}px; height:{1080 * 0.3}px; overflow:hidden; box-shadow: var(--shadow-md);">
+				<div style="width:1920px; height:1080px; transform-origin: top left; transform: scale(0.3);">
+					<ChartFrame frame="slide" headline="The model lab pays out more than twice what it takes in" subtitle="Committed payments between five kinds of party, USD billion · illustrative values" {lineage} chartId="flow" mark={MARK}>
+						<Flow rows={flows} emphasis="Model lab" unit="USD billion" width={1760} height={640} labelWidth={420} fontScale={1.9} />
+					</ChartFrame>
+				</div>
+			</div>
 		</div>
 	</section>
 
