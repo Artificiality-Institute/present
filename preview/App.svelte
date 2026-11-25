@@ -2,7 +2,7 @@
 	// The preview: every recipe drawn at the page frame and two share frames, a chart from a plain
 	// table, and the text slides. Look at this page before tagging a version: what you see here is
 	// what every app that installs the package will draw.
-	import { Chart, ChartFrame, DivergingRange, Radar, RankedBar, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow } from '../src/index';
+	import { Chart, ChartFrame, DivergingRange, Radar, RankedBar, ShiftStack, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow, type ShiftRow } from '../src/index';
 	import { fixtures, lineage } from './fixtures';
 
 	setPublication({ name: 'present preview', subject: 'US-OR' });
@@ -42,6 +42,22 @@
 	];
 	const RANGE_DOMAIN: [number, number] = [-35, 60];
 	const spokes = ['Across fields', 'Being there', 'No right answer', 'Genuinely new', 'Good from bad'];
+	// A job's five parts today, and what four ways of using AI add or take away in two futures.
+	const causes = [
+		{ key: 'A', name: 'Let it draft the routine work' },
+		{ key: 'B', name: 'Direct agents to do whole tasks' },
+		{ key: 'C', name: 'Let it watch, you decide' },
+		{ key: 'D', name: 'Build something outside your field' }
+	];
+	const shifts: ShiftRow[] = [
+		{ label: 'Working across fields', base: 68, up: { B: 11, D: 2 }, down: {}, range: [74, 87] },
+		{ label: 'Being physically there', base: 45, up: { A: 3, C: -4 }, down: { C: -6 }, range: [44, 48] },
+		{ label: 'Choices with no right answer', base: 72, up: { B: 6 }, down: { B: -10, C: -8 }, range: [75, 80] },
+		{ label: 'Genuinely new', base: 50, up: { A: 3, B: 10, C: 3, D: 2 }, down: { B: -5, C: -5 }, range: [55, 80] },
+		{ label: 'Discerning good from bad', base: 50, up: { B: 10, C: 13 }, down: { B: -14, C: -5, D: -5 }, range: [62, 82] },
+		{ label: 'Nothing left to lose', base: 12, up: { A: 60, B: 40 }, down: { A: -9, B: -9 } }
+	];
+	const today = shifts.slice(0, 5).map((r) => r.base);
 	// the print frame: 170 mm at 96 px per inch
 	const PRINT_W = Math.round((170 / 25.4) * 96);
 </script>
@@ -103,6 +119,28 @@
 		<div class="flex flex-wrap items-start gap-6">
 			<div data-frame="radar-blank" style="background: var(--paper-pure); box-shadow: var(--shadow-md);"><Radar {spokes} max={4} width={480} height={360} /></div>
 			<div data-frame="radar-values" style="background: var(--paper-pure); box-shadow: var(--shadow-md);"><Radar {spokes} max={4} values={[3, 1, 2, 4, 3]} width={480} height={360} /></div>
+		</div>
+	</section>
+
+	<section class="mt-14 border-t border-border pt-6" id="radar-outlines">
+		<div class="label mb-4">radar · several outlines on a long scale</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">Where something stands and where it could go, on 0 to 100: rings at every 25, not numbered, each outline in its role and named once underneath.</p>
+		<div data-frame="radar-outlines" style="display:inline-block; background: var(--paper-pure); box-shadow: var(--shadow-md);">
+			<Radar spokes={shifts.slice(0, 5).map((r) => r.label)} max={100} rings={[25, 50, 75, 100]} numbered={false} width={520} height={400} outlines={[
+				{ values: today, role: 'context', name: 'Today' },
+				{ values: [68, 39, 54, 40, 26], role: 'negative', dashed: true, name: 'If it drifts' },
+				{ values: [81, 44, 78, 68, 73], role: 'positive', fill: true, name: 'If I stay the author' }
+			]} />
+		</div>
+	</section>
+
+	<section class="mt-14 border-t border-border pt-6" id="shift-stack">
+		<div class="label mb-4">shift_stack · page, one cause brought forward, and narrow</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">Each row from 0 to 100 with a tick at today. Above the line, what each cause adds in one future; below, what each takes away in the other. Point at a block, or tap it, for its name and size. The last row runs into both ends.</p>
+		<div style="max-width: 700px;"><ShiftStack rows={shifts} {causes} upName="if I stay the author" downName="if it drifts" /></div>
+		<div class="mt-8 flex flex-wrap items-start gap-10">
+			<div style="max-width: 620px;"><ShiftStack rows={shifts} {causes} upName="if I stay the author" downName="if it drifts" focus="B" width={620} labelWidth={210} /></div>
+			<div data-frame="shift-stack-narrow" style="width: 350px;"><ShiftStack rows={shifts} {causes} upName="if I stay the author" downName="if it drifts" width={350} labelAbove /></div>
 		</div>
 	</section>
 

@@ -14,6 +14,7 @@ export { default as Waves } from './recipes/Waves.svelte';
 export { default as BarTable } from './recipes/BarTable.svelte';
 export { default as DivergingRange } from './recipes/DivergingRange.svelte';
 export { default as Radar } from './recipes/Radar.svelte';
+export { default as ShiftStack } from './recipes/ShiftStack.svelte';
 export { default as Chart } from './Chart.svelte';
 export { default as ChartFrame } from './frames/ChartFrame.svelte';
 export { default as SourceLine } from './frames/SourceLine.svelte';
