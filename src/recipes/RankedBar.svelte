@@ -4,11 +4,13 @@
 	 * emphasised entity (Oregon) is the emphasis colour with its rank written beside its name, the
 	 * median is a dashed hairline, and numbers appear where a reader looks for them: the emphasised
 	 * row, the first and the last, and any row the pointer is on, which also gets a readout with its
-	 * rank. Bars start at zero. No axis lines, no legend, no box (style/charts.md).
+	 * rank. Bars start at zero. No axis lines, no legend, no box (style/charts.md). `ranges` gives a low and a
+	 * high around some of the values (a margin, an interval): each is a thin line across its bar's end, and the
+	 * value is printed clear of it.
 	 */
 	import { scaleLinear } from 'd3-scale';
 	import { median } from 'd3-array';
-	import type { Row, Annotation } from '../types';
+	import type { Row, Annotation, RangeMark } from '../types';
 	import { fmt, ordinal, wrapText } from '../format';
 	import { svgPoint } from '../pointer';
 	import { EMPH, CONTEXT, CONTEXT_STRONG, TEXT, MUTED, LABEL, NUM, SERIF } from '../palette';
@@ -24,8 +26,9 @@
 		labelWidth = 150,
 		fontScale = 1,
 		rank = undefined,
+		ranges = [] as RangeMark[],
 		annotations = [] as Annotation[]
-	}: { rows: Row[]; emphasis: string; unit: string; rank?: boolean; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
+	}: { ranges?: RangeMark[]; rows: Row[]; emphasis: string; unit: string; rank?: boolean; name?: (id: string) => string; width?: number; height?: number | null; labelWidth?: number; fontScale?: number; annotations?: Annotation[] } = $props();
 
 	let svgEl = $state<SVGSVGElement | null>(null);
 	let hovered = $state<string | null>(null);
@@ -44,11 +47,14 @@
 	const valueRight = $derived(64 * fontScale);
 	const x = $derived(
 		scaleLinear()
-			.domain([Math.min(0, ...ranked.map((r) => r.value)), Math.max(0, ...ranked.map((r) => r.value))])
+			.domain([Math.min(0, ...ranked.map((r) => r.value), ...ranges.map((g) => g.low)), Math.max(0, ...ranked.map((r) => r.value), ...ranges.map((g) => g.high))])
 			.range([labelWidth, width - valueRight])
 	);
 	const fs = $derived(11 * fontScale);
 	const fsNum = $derived(10 * fontScale);
+	const rangeOf = (r: Row) => ranges.find((g) => g.entity === r.entity && g.period === r.period);
+	// where a bar's ink ends on the right: its own end, or the end of the range around it
+	const inkEnd = (r: Row) => Math.max(x(0), x(r.value), rangeOf(r) ? x(rangeOf(r)!.high) : -Infinity);
 
 	// a handful of bars is a comparison of groups, not a ranking of peers: every bar gets its value, and the
 	// emphasised one is not told it is "2nd of 2". A definition can say either way with emphasis.rank.
@@ -72,7 +78,7 @@
 		const i = ranked.findIndex((r) => r.entity === (a.entity ?? emphasis));
 		if (i < 0) return null;
 		const r = ranked[i];
-		const tx = Math.max(x(0), x(r.value)) + 10 * fontScale + fmt(r.value, unit).length * 0.62 * fsNum + 8 * fontScale;
+		const tx = inkEnd(r) + 10 * fontScale + fmt(r.value, unit).length * 0.62 * fsNum + 8 * fontScale;
 		const lines = wrapText(a.text, Math.max(16, Math.floor((width - tx) / (fs * 0.5))));
 		const cy = top + i * rowHeight + rowHeight / 2;
 		return { tx, ty: cy + fs * 0.35 - ((lines.length - 1) * fs * 1.3) / 2, lines };
@@ -112,8 +118,14 @@
 				height={rowHeight * 0.7}
 				fill={em ? EMPH : hovered === r.entity ? CONTEXT_STRONG : CONTEXT}
 			/>
+			{#if rangeOf(r)}
+				{@const g = rangeOf(r)!}
+				<line x1={x(g.low)} x2={x(g.high)} y1={y + rowHeight / 2} y2={y + rowHeight / 2} stroke={TEXT} stroke-width={1.25 * fontScale} />
+				<line x1={x(g.low)} x2={x(g.low)} y1={y + rowHeight * 0.3} y2={y + rowHeight * 0.7} stroke={TEXT} stroke-width={1.25 * fontScale} />
+				<line x1={x(g.high)} x2={x(g.high)} y1={y + rowHeight * 0.3} y2={y + rowHeight * 0.7} stroke={TEXT} stroke-width={1.25 * fontScale} />
+			{/if}
 			{#if show(r, i)}
-				<text x={Math.max(x(0), x(r.value)) + 5} y={y + rowHeight / 2 + fsNum * 0.35} fill={em ? TEXT : MUTED} font-family={NUM} font-size={fsNum}>
+				<text x={inkEnd(r) + 5} y={y + rowHeight / 2 + fsNum * 0.35} fill={em ? TEXT : MUTED} font-family={NUM} font-size={fsNum}>
 					{val(r.value)}
 				</text>
 			{/if}
@@ -130,6 +142,6 @@
 	{/if}
 </svg>
 {#if hovered && hi >= 0 && pointer}
-	<Tooltip x={pointer.x / width} y={(top + hi * rowHeight + rowHeight / 2) / svgHeight} title={ranked[hi].period} rows={[{ label: name(hovered), value: val(ranked[hi].value), strong: true }, ...(showRank ? [{ label: 'rank', value: `${ordinal(hi + 1)} of ${n}` }, { label: 'median', value: fmt(med, unit) }] : [])]} />
+	<Tooltip x={pointer.x / width} y={(top + hi * rowHeight + rowHeight / 2) / svgHeight} title={ranked[hi].period} rows={[{ label: name(hovered), value: val(ranked[hi].value), strong: true }, ...(rangeOf(ranked[hi]) ? [{ label: 'range', value: `${val(rangeOf(ranked[hi])!.low)} to ${val(rangeOf(ranked[hi])!.high)}` }] : []), ...(showRank ? [{ label: 'rank', value: `${ordinal(hi + 1)} of ${n}` }, { label: 'median', value: fmt(med, unit) }] : [])]} />
 {/if}
 </div>

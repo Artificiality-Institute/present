@@ -5,11 +5,12 @@
 	 * gray, everything else context gray. Horizontal hairline gridlines only; the latest value is printed
 	 * beside each end label (style/charts.md). The same component draws a panel of small multiples.
 	 * Hover: the nearest period gets a hairline, a dot on every series and a readout of each value; a
-	 * hovered series is brought forward with its label.
+	 * hovered series is brought forward with its label. `ranges` gives a low and a high around some of the values
+	 * (a margin, an interval): they are drawn as a pale band in the series' own colour, behind every line.
 	 */
 	import { scaleLinear, scaleTime } from 'd3-scale';
 	import { extent } from 'd3-array';
-	import type { Row, Annotation } from '../types';
+	import type { Row, Annotation, RangeMark } from '../types';
 	import { fmt, fmtTick, wrapText } from '../format';
 	import { periodDate } from '../state';
 	import { svgPoint } from '../pointer';
@@ -31,10 +32,11 @@
 		domain = null as [number, number] | null,
 		endLabels = 'name' as 'name' | 'value' | 'none',
 		showAxis = true,
+		ranges = [] as RangeMark[],
 		annotations = [] as Annotation[]
 	}: {
 		rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; secondary?: string; width?: number; height?: number;
-		fontScale?: number; labelRight?: number; zero?: boolean; faint?: string[]; domain?: [number, number] | null; endLabels?: 'name' | 'value' | 'none'; showAxis?: boolean; annotations?: Annotation[];
+		fontScale?: number; labelRight?: number; zero?: boolean; faint?: string[]; domain?: [number, number] | null; endLabels?: 'name' | 'value' | 'none'; showAxis?: boolean; ranges?: RangeMark[]; annotations?: Annotation[];
 	} = $props();
 
 	let svgEl = $state<SVGSVGElement | null>(null);
@@ -56,7 +58,7 @@
 		const rank = (id: string) => (id === emphasis ? 4 : id === secondary ? 3 : id === 'US' ? 2 : faint.includes(id) ? 0 : 1);
 		return [...m.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
 	});
-	const all = $derived(rows.map((r) => r.value));
+	const all = $derived([...rows.map((r) => r.value), ...ranges.flatMap((g) => [g.low, g.high])]);
 	const yDomain = $derived.by((): [number, number] => {
 		if (domain) return domain;
 		let [lo, hi] = extent(all) as [number, number];
@@ -98,6 +100,19 @@
 		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
 		return items;
 	});
+	// a range around a value: for each series that has any, the band from its lows to its highs, in time order
+	const bands = $derived.by(() => {
+		const m = new Map<string, { t: Date; lo: number; hi: number; p: string }[]>();
+		for (const g of ranges) if (series.some(([id, pts]) => id === g.entity && pts.some((p) => p.p === g.period))) (m.get(g.entity) ?? m.set(g.entity, []).get(g.entity)!).push({ t: periodDate(g.period), lo: g.low, hi: g.high, p: g.period });
+		for (const pts of m.values()) pts.sort((a, b) => +a.t - +b.t);
+		return [...m.entries()];
+	});
+	function area(pts: { t: Date; lo: number; hi: number }[]) {
+		const up = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.hi).toFixed(1)}`).join(' ');
+		const down = [...pts].reverse().map((p) => `L${x(p.t).toFixed(1)},${y(p.lo).toFixed(1)}`).join(' ');
+		return `${up} ${down} Z`;
+	}
+	const rangeAt = (id: string, p: string) => ranges.find((g) => g.entity === id && g.period === p);
 	function tickLabel(d: Date) {
 		const span = (+x.domain()[1] - +x.domain()[0]) / 86400000;
 		return annual || span > 900 ? String(d.getUTCFullYear()) : d.toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
@@ -170,6 +185,13 @@
 	{#if readout}
 		<line x1={readout.px} x2={readout.px} y1={mt} y2={height - mb} stroke={CONTEXT_STRONG} stroke-width="0.6" stroke-dasharray="2 3" />
 	{/if}
+	{#each bands as [id, pts] (id)}
+		{#if pts.length > 1}
+			<path d={area(pts)} fill={color(id)} fill-opacity="0.16" stroke="none" />
+		{:else}
+			<line x1={x(pts[0].t)} x2={x(pts[0].t)} y1={y(pts[0].lo)} y2={y(pts[0].hi)} stroke={color(id)} stroke-opacity="0.5" stroke-width={3 * fontScale} />
+		{/if}
+	{/each}
 	{#each series as [id, pts] (id)}
 		{@const c = color(id)}
 		{@const em = id === emphasis || id === secondary}
@@ -202,6 +224,6 @@
 	{/if}
 </svg>
 {#if readout && pointer}
-	<Tooltip x={readout.px / width} y={pointer.y / height} title={hoverP ?? ''} rows={readout.at.map((s) => ({ label: name(s.id), value: fmt(s.pt.v, unit), strong: s.id === emphasis || s.id === hovered, color: color(s.id) }))} />
+	<Tooltip x={readout.px / width} y={pointer.y / height} title={hoverP ?? ''} rows={readout.at.map((s) => ({ label: name(s.id), value: fmt(s.pt.v, unit) + (rangeAt(s.id, s.pt.p) ? ` (${fmt(rangeAt(s.id, s.pt.p)!.low, unit)} to ${fmt(rangeAt(s.id, s.pt.p)!.high, unit)})` : ''), strong: s.id === emphasis || s.id === hovered, color: color(s.id) }))} />
 {/if}
 </div>

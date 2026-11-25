@@ -25,3 +25,5 @@ export const LABEL = 'var(--chart-font-label)';
 export const NUM = 'var(--chart-font-number)';
 export const SERIF = 'var(--chart-font-subtitle)';
 export const DISPLAY = 'var(--chart-font-headline)';
+/** a sequential ramp, light to dark, for the classes of a map (the kit's chart roles from 1.4.0; its palette's ramp before that) */
+export const SEQ = [1, 2, 3, 4, 5].map((i) => `var(--chart-seq-${i}, var(--seq-${i}))`);
