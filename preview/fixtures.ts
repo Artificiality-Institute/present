@@ -73,6 +73,12 @@ export const fixtures: Fixture[] = [
 		rows: [row('here', 'US-OR', '2026', 23, 'percent', { reading: 'here' }), row('there', 'US-WA', '2026', 31, 'percent', { reading: 'there' })]
 	},
 	{
+		// two numbers side by side are printed with the same digits after the point: 6.7% and 12.0%, not 12%
+		def: def('big-number-alike', 'big_number', 'The high scenario is nearly double the low', 'Two ends of a range of scenarios, one whole and one not · illustrative values', 'high',
+			{ entity: 'reading', entity_labels: { low: 'of electricity, low scenario', high: 'of electricity, high scenario' } }),
+		rows: [row('low', 'XX', '2028', 6.7, 'percent', { reading: 'low' }), row('high', 'XX', '2028', 12, 'percent', { reading: 'high' })]
+	},
+	{
 		// a unit written out in words follows the numeral and must not run into the next column
 		def: def('big-number-long-unit', 'big_number', 'A unit written in words stays inside its column', 'Two readings whose unit is a phrase, not a sign · illustrative values', 'own',
 			{ entity: 'reading', entity_labels: { own: 'could definitely do the task without help', other: 'could definitely do the other task' } }),

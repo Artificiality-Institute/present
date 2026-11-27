@@ -6,7 +6,7 @@
 	 * (style/charts.md, "when a number is the chart"). The SVG carries its styling so it exports as it is.
 	 */
 	import type { Row, Annotation } from '../types';
-	import { bigParts, wrapText } from '../format';
+	import { bigPartsAlike, wrapText } from '../format';
 	import { EMPH, TEXT, MUTED, DISPLAY, SERIF, NUM } from '../palette';
 
 	let {
@@ -24,7 +24,10 @@
 		const by = new Map<string, Row>();
 		for (const r of rows) if (!by.has(r.entity) || r.period > by.get(r.entity)!.period) by.set(r.entity, r);
 		const ids = [...by.keys()];
-		return [emphasis, ...ids.filter((e) => e !== emphasis)].filter((e) => by.has(e)).slice(0, 3).map((e) => ({ id: e, row: by.get(e)!, ...bigParts(by.get(e)!.value, by.get(e)!.unit) }));
+		const shown = [emphasis, ...ids.filter((e) => e !== emphasis)].filter((e) => by.has(e)).slice(0, 3);
+		// numbers set side by side are printed alike: 6.7% beside 12.0%, not beside 12%
+		const parts = bigPartsAlike(shown.map((e) => by.get(e)!));
+		return shown.map((e, i) => ({ id: e, row: by.get(e)!, ...parts[i] }));
 	});
 	const n = $derived(Math.max(1, items.length));
 	const col = $derived(width / n);

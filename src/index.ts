@@ -1,7 +1,7 @@
 export type * from './types';
 export type * from './deck';
 export { geoName } from './geo';
-export { fmt, fmtTick, unitLabel, ordinal, bigParts, cellValue, periodLabel, wrapText } from './format';
+export { fmt, fmtTick, unitLabel, ordinal, bigParts, bigPartsAlike, cellValue, periodLabel, wrapText } from './format';
 export { onePeriod, defaultState, isAuthored, headline, entityName, stateToQuery, stateFromQuery, selectRows, periodDate } from './state';
 export { default as RankedBar } from './recipes/RankedBar.svelte';
 export { default as Line } from './recipes/Line.svelte';
