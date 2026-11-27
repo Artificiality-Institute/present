@@ -40,6 +40,25 @@ export function bigParts(value: number, unit: string): { prefix: string; number:
 }
 
 /**
+ * Several big numbers set side by side, each with the same number of digits after the point as the others in its
+ * unit: the most any of them takes on its own ("6.7%" and "12.0%", not "6.7%" and "12%"). Two numbers shown together
+ * are read against each other, and a missing ".0" reads as a different precision (Dave, 2026-11-27). A number of 100
+ * or more is printed whole, as bigParts prints it, and is left as it is; so are ranks and indexes.
+ */
+export function bigPartsAlike(values: { value: number; unit: string }[]): { prefix: string; number: string; suffix: string }[] {
+	const parts = values.map((v) => bigParts(v.value, v.unit));
+	const places = (s: string) => s.split('.')[1]?.length ?? 0;
+	const most = new Map<string, number>();
+	values.forEach((v, i) => most.set(v.unit, Math.max(most.get(v.unit) ?? 0, places(parts[i].number))));
+	return parts.map((p, i) => {
+		const { value, unit } = values[i];
+		const d = most.get(unit) ?? 0;
+		if (unit === 'rank' || unit === 'index' || unit.startsWith('index') || Math.abs(value) >= 100 || places(p.number) >= d) return p;
+		return { ...p, number: value.toFixed(d) };
+	});
+}
+
+/**
  * A value as a cell of a table prints it (bar_table): a share with its sign, money with its sign and scale, anything
  * else as the number alone, since the column's heading or the subtitle names the unit. `whole` says every value in the
  * table is a whole number, and then shares are printed as the source printed them ("63%", not "63.0%").

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — 2026-11-27
+
+- **`BigNumber`: numbers set side by side are printed with the same digits after the point** (Dave, 2026-11-27: "number comparisons (i.e. the 12% vs 6.7% in the data center briefing) should use the same number of digits after the decimal"). Each number in a unit takes the most digits any of them takes on its own, so 6.7% beside 12 prints 12.0%, not 12%. A number of 100 or more is still printed whole, and ranks and indexes are as before. **What changes in an app's charts**: a big-number chart whose values in one unit need different digits on their own (one whole, one not, under 100); every other chart is drawn as before. The other recipes already print the shares of one chart alike (all whole, or all to one decimal).
+- `format.ts`: `bigPartsAlike`, exported, the rule above for any set of big numbers.
+- The preview page gains a big number of 6.7% and 12.0%.
+
 ## 0.5.0 — 2026-11-25
 
 Six forms the chart style guide had no recipe for (Dave, 2026-11-25): paired dots, a range around a value, a scatter, a map, a timeline of events and a flow of money. **Nothing an existing chart draws has changed**: a line or a ranked bar given no ranges is drawn exactly as before.
