@@ -2,7 +2,7 @@
 	// The preview: every recipe drawn at the page frame and two share frames, a chart from a plain
 	// table, and the text slides. Look at this page before tagging a version: what you see here is
 	// what every app that installs the package will draw.
-	import { Chart, ChartFrame, DivergingRange, Flow, Radar, RankedBar, ShiftStack, Timeline, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow, type ShiftRow } from '../src/index';
+	import { BarTable, Chart, ChartFrame, DivergingRange, Flow, Radar, RankedBar, ShiftStack, Timeline, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow, type ShiftRow } from '../src/index';
 	import { fixtures, lineage, events, flows } from './fixtures';
 
 	setPublication({ name: 'present preview', subject: 'US-OR' });
@@ -57,6 +57,11 @@
 		{ label: 'Discerning good from bad', base: 50, up: { B: 10, C: 13 }, down: { B: -14, C: -5, D: -5 }, range: [62, 82] },
 		{ label: 'Nothing left to lose', base: 12, up: { A: 60, B: 40 }, down: { A: -9, B: -9 } }
 	];
+	// a table about its columns: rows under two headings, each column's bars in a role of its own
+	const grouped = ([['Time back', 31, 26, 8], ['A living', 21, 11, 25], ['Being heard', 37, 2, 4], ['Staying close', 0, 5, 13], ['The truth', 1, 7, 58]] as const).flatMap(([t, a, b, c]) =>
+		rowsFromTable([{ entity: t, value: a }], 'answers').map((r) => ({ ...r, dims: { mode: 'Have it' } }))
+			.concat(rowsFromTable([{ entity: t, value: b }], 'answers').map((r) => ({ ...r, dims: { mode: 'Hope for it' } })))
+			.concat(rowsFromTable([{ entity: t, value: c }], 'answers').map((r) => ({ ...r, dims: { mode: 'Fear losing it' } }))));
 	const today = shifts.slice(0, 5).map((r) => r.base);
 	// the print frame: 170 mm at 96 px per inch
 	const PRINT_W = Math.round((170 / 25.4) * 96);
@@ -92,6 +97,15 @@
 			</div>
 		</section>
 	{/each}
+
+	<section class="mt-14 border-t border-border pt-6" id="bar-table-groups">
+		<div class="label mb-4">bar table · rows under headings, a role for each column, no row marked</div>
+		<div style="max-width: 760px;">
+			<ChartFrame frame="page" headline="What people fear losing is not what they say they have" subtitle="Number of answers naming each thing, by whether the person has it, hopes for it or fears losing it · illustrative values" {lineage} chartId="bar-table-groups">
+				<BarTable rows={grouped} emphasis="" column={(r) => r.dims.mode} group={(l) => (l === 'Time back' || l === 'A living' ? 'For me' : 'With others')} tones={{ 'Hope for it': 'secondary', 'Fear losing it': 'emphasis' }} width={720} />
+			</ChartFrame>
+		</div>
+	</section>
 
 	<section class="mt-14 border-t border-border pt-6" id="plain-table">
 		<div class="label mb-4">a recipe from a plain table (rowsFromTable)</div>

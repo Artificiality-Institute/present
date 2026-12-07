@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — 2026-12-07
+
+Two things a bar table may be given, for a keynote slide of what people say they have, hope for and fear losing from AI (Dave, 2026-12-07: "include the groupings", "don't highlight a single row"). **Nothing an existing chart draws has changed**: a table given neither is drawn exactly as before, and `Chart` passes neither, so no chart definition can name them yet.
+
+- **`BarTable` takes `group`**: a function from a row's label to the heading it sits under. Rows that follow one another and share a group sit under its name, in the small capitals of the column headings, with a rule above every group but the first.
+- **`BarTable` takes `tones`**: a chart role (`emphasis`, `secondary` or `context`) for each column's bars, for a table that is about its columns and not about one row. Given, every row's name and number is in the text colour and no row is marked. A column left out is context gray.
+- The preview page gains a bar table with both.
+
 ## 0.5.1 — 2026-11-27
 
 - **`BigNumber`: numbers set side by side are printed with the same digits after the point** (Dave, 2026-11-27: "number comparisons (i.e. the 12% vs 6.7% in the data center briefing) should use the same number of digits after the decimal"). Each number in a unit takes the most digits any of them takes on its own, so 6.7% beside 12 prints 12.0%, not 12%. A number of 100 or more is still printed whole, and ranks and indexes are as before. **What changes in an app's charts**: a big-number chart whose values in one unit need different digits on their own (one whole, one not, under 100); every other chart is drawn as before. The other recipes already print the shares of one chart alike (all whole, or all to one decimal).
