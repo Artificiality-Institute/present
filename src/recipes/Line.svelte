@@ -78,10 +78,15 @@
 	const annual = $derived(rows.length > 0 && rows.every((r) => /^\d{4}$/.test(r.period)));
 	const maxTicks = $derived(Math.max(2, Math.min(8, Math.floor((width - ml - mr) / (70 * fontScale)))));
 	const xticks = $derived.by(() => {
-		if (!annual) return x.ticks(Math.min(7, maxTicks));
 		const ys = [...new Set(rows.map((r) => r.period))].sort();
 		const step = Math.ceil(ys.length / maxTicks);
-		return ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate);
+		const picked = annual ? ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate) : x.ticks(Math.min(7, maxTicks));
+		// In a panel too narrow for them, two dates would be printed over one another: working back from the latest,
+		// a date is left out when it would touch the one kept after it. Where the dates have room, none is left out.
+		const wide = (d: Date) => tickLabel(d).length * 0.55 * fs * 0.9 + 2 * fontScale;
+		const kept: Date[] = [];
+		for (const d of [...picked].reverse()) if (!kept.length || x(kept[0]) - x(d) >= (wide(kept[0]) + wide(d)) / 2) kept.unshift(d);
+		return kept;
 	});
 	const periods = $derived([...new Set(rows.map((r) => r.period))].sort((a, b) => +periodDate(a) - +periodDate(b)));
 
