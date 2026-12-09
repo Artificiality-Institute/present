@@ -152,6 +152,32 @@ export const fixtures: Fixture[] = [
 	}
 ];
 
+// Words too long for a share frame: a headline of three lines and a subtitle of five or six leave the chart
+// far less room than a frame usually has. Each chart must still be whole in every frame (ChartFrame measures
+// the room and Chart draws in it): the last bar, the bottom axis and every panel.
+const LONG = 'Share of working adults in each of four groups, by what they say matters most about their job: the first is purpose, learning and contribution; the second, pay and benefits; the third, belonging and sociability; the fourth, recognition. Several thousand workers in four countries, surveyed over two months. The groups are the author’s own classification and ties are broken toward the first three. Single readings, not a series · illustrative values';
+export const longWords: Fixture[] = [
+	{
+		def: def('long-words-bars', 'ranked_bar', 'One worker in three values the job mainly for the work itself; one in four mainly for the pay', LONG, 'a',
+			{ period: '2026', entity: 'reading', entity_labels: { a: 'Intrinsic', b: 'Transactional', c: 'Community', d: 'Status-driven' } }),
+		rows: [row('a', 'XX', '2026', 33.2, 'percent', { reading: 'a' }), row('b', 'XX', '2026', 26.3, 'percent', { reading: 'b' }), row('c', 'XX', '2026', 23.1, 'percent', { reading: 'c' }), row('d', 'XX', '2026', 17.4, 'percent', { reading: 'd' })]
+	},
+	{
+		def: def('long-words-line', 'line', 'Oregon’s share rose from 3.9 percent in the first quarter of 2023 to 25.1 percent in the third quarter of 2026, a little faster than the nation’s', LONG, 'US-OR', { geo_level: ['nation', 'state'] }),
+		rows: quarters.flatMap((q, i) => [row('US', 'US', q, 4 + i * 1.45 + wobble(i) * 0.8, 'percent'), row('US-OR', 'US-OR', q, 3.2 + i * 1.5 + wobble(i, 3) * 1.6, 'percent')])
+	},
+	{
+		// nine panels: three rows of four do not fit under these words, two rows of five do
+		def: def('long-words-panels', 'small_multiples', 'Oregon’s share rose from 3.5 percent in 2019 to 19.6 percent in 2026, and every one of the nine Western states shown climbed with it', 'Share of firms reporting AI use, percent, one panel per state, 2019 to 2026. Each panel repeats the other eight states faintly behind its own, on one scale · illustrative values', 'US-OR'),
+		rows: ['OR', 'WA', 'CA', 'ID', 'NV', 'CO', 'UT', 'AZ', 'MT'].flatMap((s, k) => years.map((y, i) => row(`US-${s}`, `US-${s}`, y, 3 + i * (2.2 + k * 0.25) + wobble(i, k) * 2, 'percent')))
+	},
+	{
+		// fifty-one panels: far more than a share frame holds at full size, so the type shrinks until all are in
+		def: def('long-words-many-panels', 'small_multiples', 'Every state and the District of Columbia has climbed since 2019', 'Share of firms reporting AI use, percent, one panel per place · illustrative values', 'US-OR'),
+		rows: ALL_STATES.flatMap((s, k) => years.map((y, i) => row(`US-${s}`, `US-${s}`, y, 3 + i * (1.4 + (k % 9) * 0.2) + wobble(i, k) * 2, 'percent')))
+	}
+];
+
 // The two recipes below take their own rows, not indicator rows.
 export const events: import('../src/index').TimelineEvent[] = [
 	...Array.from({ length: 70 }, (_, i) => ({ date: `${2019 + Math.floor((i * 7.3) % 8)}-${String(1 + ((i * 5) % 12)).padStart(2, '0')}`, label: `A bill introduced in a state legislature (${i + 1})`, lane: 'State law' })),

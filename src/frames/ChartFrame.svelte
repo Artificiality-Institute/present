@@ -2,11 +2,15 @@
 	/**
 	 * The lockup every chart sits in: headline (the claim, Hedvig), subtitle (the measure, Literata),
 	 * the chart, the source line. Frames differ in size and type scale only (the kit's docs/charts.md).
+	 * A frame of a fixed height measures the room its words leave and tells the chart (room.ts), so a long
+	 * subtitle makes the chart shorter instead of pushing its foot out of the frame. Whatever is still taller
+	 * than the room (a recipe that cannot be drawn shorter) is shrunk to fit: nothing is ever cut off.
 	 * Colours and type are the kit's variables, written inline: the package never relies on the host
 	 * app's Tailwind, which does not look inside installed packages.
 	 */
 	import type { Frame, Lineage } from '../types';
 	import SourceLine from './SourceLine.svelte';
+	import { setRoom } from './room';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -29,6 +33,27 @@
 		print: { w: 680, h: null, scale: 0.9, pad: 0 }
 	};
 	const s = $derived(SIZES[frame]);
+
+	// the height left for the chart once the words are laid out, and the height of what is drawn in it
+	let area = $state<HTMLDivElement | null>(null);
+	let inner = $state<HTMLDivElement | null>(null);
+	let room = $state<number | null>(null);
+	let drawn = $state<number | null>(null);
+	setRoom({ get height() { return s.h ? room : null; } });
+	$effect(() => {
+		if (!s.h || !area || !inner || typeof ResizeObserver === 'undefined') { room = null; drawn = null; return; }
+		// the sizes as laid out, before any scaling an app or this frame applies; a frame that is not shown measures 0
+		const ro = new ResizeObserver((entries) => {
+			for (const e of entries) {
+				if (e.target === area) { const h = Math.floor(e.contentRect.height); room = h > 0 ? h : null; }
+				else drawn = Math.round(e.contentRect.height);
+			}
+		});
+		ro.observe(area);
+		ro.observe(inner);
+		return () => ro.disconnect();
+	});
+	const shrink = $derived(room && drawn && drawn > room + 0.5 ? room / drawn : 1);
 </script>
 
 <figure
@@ -46,8 +71,10 @@
 			<img src={mark} alt="Artificiality Institute" style="height:{22 * s.scale}px; flex:none;" />
 		{/if}
 	</header>
-	<div style="flex:1; min-height:0; overflow:hidden;">
-		{@render children()}
+	<div bind:this={area} style="flex:1; min-height:0; overflow:hidden;">
+		<div bind:this={inner} style={shrink < 1 ? `transform:scale(${shrink}); transform-origin:top left;` : undefined}>
+			{@render children()}
+		</div>
 	</div>
 	<footer style="margin-top:{10 * s.scale}px;">
 		<SourceLine {lineage} {chartId} fontScale={s.scale} showLicense={frame !== 'page'} />

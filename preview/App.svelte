@@ -3,7 +3,7 @@
 	// table, and the text slides. Look at this page before tagging a version: what you see here is
 	// what every app that installs the package will draw.
 	import { Chart, ChartFrame, DivergingRange, Flow, Radar, RankedBar, ShiftStack, Timeline, TextSlideView, defaultState, rowsFromTable, selectRows, setPublication, type DeckSlide, type Frame, type RangeRow, type ShiftRow } from '../src/index';
-	import { fixtures, lineage, events, flows } from './fixtures';
+	import { fixtures, longWords, lineage, events, flows } from './fixtures';
 
 	setPublication({ name: 'present preview', subject: 'US-OR' });
 
@@ -11,6 +11,14 @@
 		{ frame: 'slide', w: 1920, h: 1080 },
 		{ frame: 'portrait', w: 1080, h: 1350 },
 		{ frame: 'card', w: 1200, h: 627 }
+	];
+	// every share frame, for the charts whose words are too long for one
+	const EVERY: { frame: Frame; w: number; h: number }[] = [
+		{ frame: 'social', w: 1200, h: 675 },
+		{ frame: 'card', w: 1200, h: 627 },
+		{ frame: 'square', w: 1080, h: 1080 },
+		{ frame: 'portrait', w: 1080, h: 1350 },
+		{ frame: 'slide', w: 1920, h: 1080 }
 	];
 	const shown = (f: (typeof fixtures)[number]) => selectRows(f.def, f.rows, defaultState(f.def));
 	const table = rowsFromTable(
@@ -92,6 +100,29 @@
 			</div>
 		</section>
 	{/each}
+
+	<section class="mt-14 border-t border-border pt-6" id="long-words">
+		<div class="label mb-4">words too long for a share frame</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">A frame of a fixed size measures the room its headline, subtitle and source line leave, and the chart is drawn in that room. Look at the foot of each picture: the last bar, the bottom axis and every panel must be there, above the source line.</p>
+		{#each longWords as f (f.def.id)}
+			<div class="label mt-8 mb-2">{f.def.recipe} · {f.def.id}</div>
+			<div class="flex flex-wrap items-start gap-6">
+				{#each EVERY as s (s.frame)}
+					{@const k = 300 / s.h}
+					<div>
+						<div class="label mb-2">{s.frame} · {s.w} × {s.h}</div>
+						<div data-frame="{f.def.id}-{s.frame}" style="width:{s.w * k}px; height:{s.h * k}px; overflow:hidden; box-shadow: var(--shadow-md);">
+							<div style="width:{s.w}px; height:{s.h}px; transform-origin: top left; transform: scale({k});">
+								<ChartFrame frame={s.frame} headline={f.def.claim} subtitle={f.def.subtitle} {lineage} chartId={f.def.id} mark={MARK}>
+									<Chart def={f.def} rows={shown(f)} frame={s.frame} />
+								</ChartFrame>
+							</div>
+						</div>
+					</div>
+				{/each}
+			</div>
+		{/each}
+	</section>
 
 	<section class="mt-14 border-t border-border pt-6" id="plain-table">
 		<div class="label mb-4">a recipe from a plain table (rowsFromTable)</div>

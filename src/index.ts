@@ -22,6 +22,7 @@ export { default as Radar } from './recipes/Radar.svelte';
 export { default as ShiftStack } from './recipes/ShiftStack.svelte';
 export { default as Chart } from './Chart.svelte';
 export { default as ChartFrame } from './frames/ChartFrame.svelte';
+export { getRoom, type Room } from './frames/room';
 export { default as SourceLine } from './frames/SourceLine.svelte';
 export { default as Tooltip } from './frames/Tooltip.svelte';
 export * as palette from './palette';

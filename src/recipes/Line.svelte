@@ -69,10 +69,11 @@
 		return [lo < 0 || lo > 0 ? lo - pad : 0, hi + pad];
 	});
 	const y = $derived(scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
+	// about four gridlines; in a panel too short to keep their numbers apart, about two (the scale itself does not change)
+	const ticks = $derived(y.ticks(height - mb - mt >= 8 * fs ? 4 : 2));
 	// left gutter follows the widest tick label
-	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...y.ticks(4).map((t) => fmtTick(t, unit, y.ticks(4)).length)) * 0.62 * fs));
+	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...ticks.map((t) => fmtTick(t, unit, ticks).length)) * 0.62 * fs));
 	const x = $derived(scaleTime().domain(extent(rows, (r) => periodDate(r.period)) as [Date, Date]).range([ml, width - mr]));
-	const ticks = $derived(y.ticks(4));
 	// annual data gets one tick per year it holds (thinned to fit); everything else uses the time scale's ticks
 	const annual = $derived(rows.length > 0 && rows.every((r) => /^\d{4}$/.test(r.period)));
 	const maxTicks = $derived(Math.max(2, Math.min(8, Math.floor((width - ml - mr) / (70 * fontScale)))));
