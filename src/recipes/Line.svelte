@@ -69,18 +69,24 @@
 		return [lo < 0 || lo > 0 ? lo - pad : 0, hi + pad];
 	});
 	const y = $derived(scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
+	// about four gridlines; in a panel too short to keep their numbers apart, about two (the scale itself does not change)
+	const ticks = $derived(y.ticks(height - mb - mt >= 8 * fs ? 4 : 2));
 	// left gutter follows the widest tick label
-	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...y.ticks(4).map((t) => fmtTick(t, unit, y.ticks(4)).length)) * 0.62 * fs));
+	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...ticks.map((t) => fmtTick(t, unit, ticks).length)) * 0.62 * fs));
 	const x = $derived(scaleTime().domain(extent(rows, (r) => periodDate(r.period)) as [Date, Date]).range([ml, width - mr]));
-	const ticks = $derived(y.ticks(4));
 	// annual data gets one tick per year it holds (thinned to fit); everything else uses the time scale's ticks
 	const annual = $derived(rows.length > 0 && rows.every((r) => /^\d{4}$/.test(r.period)));
 	const maxTicks = $derived(Math.max(2, Math.min(8, Math.floor((width - ml - mr) / (70 * fontScale)))));
 	const xticks = $derived.by(() => {
-		if (!annual) return x.ticks(Math.min(7, maxTicks));
 		const ys = [...new Set(rows.map((r) => r.period))].sort();
 		const step = Math.ceil(ys.length / maxTicks);
-		return ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate);
+		const picked = annual ? ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate) : x.ticks(Math.min(7, maxTicks));
+		// In a panel too narrow for them, two dates would be printed over one another: working back from the latest,
+		// a date is left out when it would touch the one kept after it. Where the dates have room, none is left out.
+		const wide = (d: Date) => tickLabel(d).length * 0.55 * fs * 0.9 + 2 * fontScale;
+		const kept: Date[] = [];
+		for (const d of [...picked].reverse()) if (!kept.length || x(kept[0]) - x(d) >= (wide(kept[0]) + wide(d)) / 2) kept.unshift(d);
+		return kept;
 	});
 	const periods = $derived([...new Set(rows.map((r) => r.period))].sort((a, b) => +periodDate(a) - +periodDate(b)));
 

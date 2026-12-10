@@ -20,7 +20,10 @@
 	import TileMap from './recipes/TileMap.svelte';
 	import { periodLabel } from './format';
 	import { getPublication } from './publication';
+	import { getRoom } from './frames/room';
 	const publication = getPublication();
+	// the height the frame's words leave for the chart (ChartFrame measures it); null where there is no limit
+	const room = getRoom();
 	let { def, rows: given, frame = 'page' }: { def: ChartDefinition; rows: Row[]; frame?: Frame } = $props();
 	// a range around a value: rows the definition's `range` dim marks `low` or `high` are its ends, not values to draw
 	const end = (r: Row) => (def.data.range ? r.dims[def.data.range] : '');
@@ -44,7 +47,7 @@
 	const column = (r: Row) => def.data.columns?.[r.entity] ?? (def.data.parts ? r.dims[def.data.parts] : r.period);
 	const columnOrder = $derived(def.data.columns ? [...new Set(Object.values(def.data.columns))] : def.data.parts ? partOrder : [...new Set(rows.map((r) => r.period))].sort());
 	const rowOrder = $derived(def.data.entity_labels ? [...new Set(Object.values(def.data.entity_labels))] : null);
-	const G = $derived({
+	const GEOMETRY = $derived({
 		page: { width: 720, height: 300, fontScale: 1, labelWidth: 150, barHeight: null, columns: 3, panelHeight: 150, bigScale: 1 },
 		social: { width: 1104, height: 340, fontScale: 1.2, labelWidth: 200, barHeight: 370, columns: 4, panelHeight: 150, bigScale: 1.7 },
 		card: { width: 1104, height: 380, fontScale: 1.2, labelWidth: 200, barHeight: 380, columns: 4, panelHeight: 160, bigScale: 1.7 },
@@ -53,6 +56,11 @@
 		slide: { width: 1760, height: 620, fontScale: 1.9, labelWidth: 320, barHeight: 620, columns: 4, panelHeight: 250, bigScale: 2.8 },
 		print: { width: 680, height: 300, fontScale: 0.9, labelWidth: 140, barHeight: null, columns: 3, panelHeight: 140, bigScale: 0.9 }
 	}[frame]);
+	// A frame's own heights are what a chart is given when the words above it are short. When the words leave
+	// less room than that, the chart is drawn in the room there is, so its foot is never cut off; it is never
+	// drawn taller than before. Below a height no recipe can be read at, the frame shrinks the drawing instead.
+	const fit = (h: number) => (room.height === null ? h : Math.min(h, Math.max(room.height, 60 * GEOMETRY.fontScale)));
+	const G = $derived({ ...GEOMETRY, height: fit(GEOMETRY.height), barHeight: GEOMETRY.barHeight === null ? null : fit(GEOMETRY.barHeight) });
 </script>
 
 {#if def.recipe === 'ranked_bar'}
@@ -60,7 +68,7 @@
 {:else if def.recipe === 'line'}
 	<Line {rows} {ranges} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'small_multiples'}
-	<SmallMultiples {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} columns={G.columns} panelHeight={G.panelHeight} fontScale={G.fontScale} />
+	<SmallMultiples {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} columns={G.columns} panelHeight={G.panelHeight} height={room.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'rank_strip'}
 	<RankStrip {rows} {annotations} emphasis={def.emphasis.entity} geo={def.emphasis.geo || publication.subject || undefined} {name} width={G.width} fontScale={G.fontScale} />
 {:else if def.recipe === 'stacked_bar'}
@@ -74,7 +82,7 @@
 {:else if def.recipe === 'paired_dots'}
 	<PairedDots {rows} {annotations} emphasis={def.emphasis.entity} {name} {column} columnName={(c) => (byPeriod ? periodLabel(c) : c)} columns={byPeriod ? null : columnOrder} order={rowOrder} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
 {:else if def.recipe === 'scatter'}
-	<Scatter {rows} {annotations} emphasis={def.emphasis.entity} {name} {axis} xName={def.data.axes?.x ?? ''} yName={def.data.axes?.y ?? ''} width={G.width} height={Math.max(G.height, G.barHeight ?? 0)} fontScale={G.fontScale} />
+	<Scatter {rows} {annotations} emphasis={def.emphasis.entity} {name} {axis} xName={def.data.axes?.x ?? ''} yName={def.data.axes?.y ?? ''} width={G.width} height={fit(Math.max(GEOMETRY.height, GEOMETRY.barHeight ?? 0))} fontScale={G.fontScale} />
 {:else if def.recipe === 'tile_map'}
 	<TileMap {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.barHeight} fontScale={G.fontScale} />
 {:else if def.recipe === 'big_number'}
