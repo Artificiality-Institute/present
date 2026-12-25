@@ -55,7 +55,7 @@
 		square: { width: 968, height: 680, fontScale: 1.3, labelWidth: 210, barHeight: 720, columns: 3, panelHeight: 195, bigScale: 2 },
 		slide: { width: 1760, height: 620, fontScale: 1.9, labelWidth: 320, barHeight: 620, columns: 4, panelHeight: 250, bigScale: 2.8 },
 		print: { width: 680, height: 300, fontScale: 0.9, labelWidth: 140, barHeight: null, columns: 3, panelHeight: 140, bigScale: 0.9 },
-		tile: { width: 528, height: 288, fontScale: 1, labelWidth: 132, barHeight: 288, columns: 3, panelHeight: 130, bigScale: 1.25 }
+		tile: { width: 528, height: 288, fontScale: 1, labelWidth: 176, barHeight: 288, columns: 3, panelHeight: 130, bigScale: 1.25 }
 	}[frame]);
 	// A frame's own heights are what a chart is given when the words above it are short. When the words leave
 	// less room than that, the chart is drawn in the room there is, so its foot is never cut off; it is never
