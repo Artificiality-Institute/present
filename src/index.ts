@@ -3,6 +3,7 @@ export type * from './deck';
 export { geoName } from './geo';
 export { fmt, fmtTick, unitLabel, ordinal, bigParts, bigPartsAlike, cellValue, periodLabel, wrapText } from './format';
 export { onePeriod, defaultState, isAuthored, headline, entityName, stateToQuery, stateFromQuery, selectRows, periodDate } from './state';
+export { valueDomain, yearTicks, LEAST_SHARE } from './axis';
 export { default as RankedBar } from './recipes/RankedBar.svelte';
 export { default as Line } from './recipes/Line.svelte';
 export { default as SmallMultiples } from './recipes/SmallMultiples.svelte';

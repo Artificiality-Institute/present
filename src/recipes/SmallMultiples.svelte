@@ -9,6 +9,7 @@
 	 */
 	import type { Row, Annotation } from '../types';
 	import Line from './Line.svelte';
+	import { valueDomain } from '../axis';
 	import { extent } from 'd3-array';
 	import { TEXT, MUTED, LABEL } from '../palette';
 
@@ -22,8 +23,9 @@
 		panelHeight = 150,
 		height = null,
 		fontScale = 1,
+		scale = null as [number, number] | null,
 		annotations = [] as Annotation[]
-	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; columns?: number; panelHeight?: number; /** the height every panel has to fit in; leave out where the grid may grow */ height?: number | null; fontScale?: number; annotations?: Annotation[] } = $props();
+	}: { rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; width?: number; columns?: number; panelHeight?: number; /** the height every panel has to fit in; leave out where the grid may grow */ height?: number | null; fontScale?: number; /** the whole scale of a score, such as [1, 5]: every panel's axis runs from one end to the other */ scale?: [number, number] | null; annotations?: Annotation[] } = $props();
 
 	const entities = $derived.by(() => {
 		const ids = [...new Set(rows.map((r) => r.entity))];
@@ -31,7 +33,7 @@
 	});
 	const domain = $derived.by((): [number, number] => {
 		const [lo, hi] = extent(rows, (r) => r.value) as [number, number];
-		return [Math.min(0, lo ?? 0), hi ?? 1];
+		return scale && scale[1] > scale[0] ? valueDomain(lo, hi, { scale }) : [Math.min(0, lo ?? 0), hi ?? 1];
 	});
 	// One panel at type scale 1: its title (12px type on the kit's body leading, and the gap under it), the gap
 	// between panels, and the least a panel can be and still be read.
