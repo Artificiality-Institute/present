@@ -28,6 +28,8 @@ export interface DataQuery {
 	against?: string;
 	/** scatter: the few words written on each axis */
 	axes?: { x: string; y: string };
+	/** line, small_multiples, waves: the whole scale a score is measured on, lowest then highest, such as [1, 5]. The value axis runs from one end to the other. Leave it out for a share, a count, a rate or money, whose axis starts at zero by the recipe's own rule */
+	scale?: [number, number];
 }
 
 export interface ChartDefinition {

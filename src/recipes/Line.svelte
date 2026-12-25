@@ -7,12 +7,17 @@
 	 * Hover: the nearest period gets a hairline, a dot on every series and a readout of each value; a
 	 * hovered series is brought forward with its label. `ranges` gives a low and a high around some of the values
 	 * (a margin, an interval): they are drawn as a pale band in the series' own colour, behind every line.
+ * The value axis starts at zero unless that would press the data into less than a quarter of the height, and
+ * a score's chart gives its whole scale in `scale` (axis.ts). A series of exactly two readings is two dots,
+ * the earlier hollow and the later filled, joined by a dashed line: nothing was measured between them. When
+ * every series is two readings the earlier value is printed beside its dot, as the later is at the line's end.
 	 */
 	import { scaleLinear, scaleTime } from 'd3-scale';
 	import { extent } from 'd3-array';
 	import type { Row, Annotation, RangeMark } from '../types';
 	import { fmt, fmtTick, wrapText } from '../format';
 	import { periodDate } from '../state';
+	import { valueDomain, yearTicks } from '../axis';
 	import { svgPoint } from '../pointer';
 	import { EMPH, SECOND, CONTEXT, CONTEXT_STRONG, FAINT, GRID, TEXT, MUTED, PAPER, LABEL, NUM, SERIF } from '../palette';
 	import Tooltip from '../frames/Tooltip.svelte';
@@ -30,13 +35,14 @@
 		zero = false,
 		faint = [] as string[],
 		domain = null as [number, number] | null,
+		scale = null as [number, number] | null,
 		endLabels = 'name' as 'name' | 'value' | 'none',
 		showAxis = true,
 		ranges = [] as RangeMark[],
 		annotations = [] as Annotation[]
 	}: {
 		rows: Row[]; emphasis: string; unit: string; name?: (id: string) => string; secondary?: string; width?: number; height?: number;
-		fontScale?: number; labelRight?: number; zero?: boolean; faint?: string[]; domain?: [number, number] | null; endLabels?: 'name' | 'value' | 'none'; showAxis?: boolean; ranges?: RangeMark[]; annotations?: Annotation[];
+		fontScale?: number; labelRight?: number; zero?: boolean; faint?: string[]; domain?: [number, number] | null; /** the whole scale of a score, such as [1, 5]: the axis runs from one end to the other */ scale?: [number, number] | null; endLabels?: 'name' | 'value' | 'none'; showAxis?: boolean; ranges?: RangeMark[]; annotations?: Annotation[];
 	} = $props();
 
 	let svgEl = $state<SVGSVGElement | null>(null);
@@ -61,26 +67,28 @@
 	const all = $derived([...rows.map((r) => r.value), ...ranges.flatMap((g) => [g.low, g.high])]);
 	const yDomain = $derived.by((): [number, number] => {
 		if (domain) return domain;
-		let [lo, hi] = extent(all) as [number, number];
-		if (lo === undefined) return [0, 1];
-		if (zero || (lo > 0 && hi / Math.max(lo, 1e-9) > 3)) lo = Math.min(0, lo);
-		if (lo === hi) hi = lo + 1;
-		const pad = (hi - lo) * 0.06;
-		return [lo < 0 || lo > 0 ? lo - pad : 0, hi + pad];
+		const [lo, hi] = extent(all) as [number | undefined, number | undefined];
+		return valueDomain(lo, hi, { scale, zero });
 	});
-	const y = $derived(scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
+	// a score's scale is drawn end to end, not rounded outward
+	const y = $derived(scale && !domain ? scaleLinear().domain(yDomain).range([height - mb, mt]) : scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
 	// about four gridlines; in a panel too short to keep their numbers apart, about two (the scale itself does not change)
 	const ticks = $derived(y.ticks(height - mb - mt >= 8 * fs ? 4 : 2));
 	// left gutter follows the widest tick label
 	const ml = $derived(Math.max(36 * fontScale, 10 * fontScale + Math.max(0, ...ticks.map((t) => fmtTick(t, unit, ticks).length)) * 0.62 * fs));
-	const x = $derived(scaleTime().domain(extent(rows, (r) => periodDate(r.period)) as [Date, Date]).range([ml, width - mr]));
+	// two readings a series: when that is every series on the chart, the earlier value is printed left of its dot
+	const pairs = $derived(endLabels === 'name' && series.length > 0 && series.every(([, pts]) => pts.length === 2));
+	const inset = $derived(pairs ? Math.max(0, ...series.filter(([id]) => !faint.includes(id)).map(([, pts]) => fmt(pts[0].v, unit).length)) * 0.62 * fs * 0.9 + 12 * fontScale : 0);
+	const x = $derived(scaleTime().domain(extent(rows, (r) => periodDate(r.period)) as [Date, Date]).range([ml + inset, width - mr]));
 	// annual data gets one tick per year it holds (thinned to fit); everything else uses the time scale's ticks
 	const annual = $derived(rows.length > 0 && rows.every((r) => /^\d{4}$/.test(r.period)));
 	const maxTicks = $derived(Math.max(2, Math.min(8, Math.floor((width - ml - mr) / (70 * fontScale)))));
 	const xticks = $derived.by(() => {
 		const ys = [...new Set(rows.map((r) => r.period))].sort();
 		const step = Math.ceil(ys.length / maxTicks);
-		const picked = annual ? ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate) : x.ticks(Math.min(7, maxTicks));
+		let picked = annual ? ys.filter((_, i) => i % step === 0 || i === ys.length - 1).map(periodDate) : x.ticks(Math.min(7, maxTicks));
+		// dates labelled by year alone: where two of them would print the same year, one label a year instead
+		if (!annual && new Set(picked.map(tickLabel)).size < picked.length) picked = yearTicks(x.domain() as [Date, Date], maxTicks);
 		// In a panel too narrow for them, two dates would be printed over one another: working back from the latest,
 		// a date is left out when it would touch the one kept after it. Where the dates have room, none is left out.
 		const wide = (d: Date) => tickLabel(d).length * 0.55 * fs * 0.9 + 2 * fontScale;
@@ -102,6 +110,14 @@
 			.filter(([id]) => !faint.includes(id))
 			.map(([id, pts]) => ({ id, y: y(pts[pts.length - 1].v), v: pts[pts.length - 1].v }))
 			.sort((a, b) => a.y - b.y);
+		let last = -Infinity;
+		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
+		return items;
+	});
+	// the earlier value of each two-reading series, left of its dot, nudged apart like the end labels
+	const starts = $derived.by(() => {
+		if (!pairs) return [];
+		const items = series.filter(([id]) => !faint.includes(id)).map(([id, pts]) => ({ id, x: x(pts[0].t), y: y(pts[0].v), v: pts[0].v })).sort((a, b) => a.y - b.y);
 		let last = -Infinity;
 		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
 		return items;
@@ -204,10 +220,19 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<g onpointerenter={() => (hovered = id)} onpointerleave={() => (hovered = null)}>
 			<path d={path(pts)} fill="none" stroke="transparent" stroke-width={9 * fontScale} />
-			<path d={path(pts)} fill="none" stroke={c} stroke-width={em || hovered === id ? 1.75 * fontScale : 1.25 * fontScale} stroke-linejoin="round" stroke-linecap="round" />
+			{#if pts.length === 2}
+				<path d={path(pts)} fill="none" stroke={c} stroke-width={em || hovered === id ? 1.25 * fontScale : 1 * fontScale} stroke-dasharray="{1 * fontScale} {3.5 * fontScale}" stroke-linecap="round" />
+			{:else}
+				<path d={path(pts)} fill="none" stroke={c} stroke-width={em || hovered === id ? 1.75 * fontScale : 1.25 * fontScale} stroke-linejoin="round" stroke-linecap="round" />
+			{/if}
 		</g>
 		{#if !faint.includes(id)}
-			<circle cx={x(pts[pts.length - 1].t)} cy={y(pts[pts.length - 1].v)} r={2.2 * fontScale} fill={c} />
+			{#if pts.length === 2}
+				<circle cx={x(pts[0].t)} cy={y(pts[0].v)} r={3.2 * fontScale} fill={PAPER} stroke={c} stroke-width={1.5 * fontScale} />
+				<circle cx={x(pts[1].t)} cy={y(pts[1].v)} r={3.6 * fontScale} fill={c} />
+			{:else}
+				<circle cx={x(pts[pts.length - 1].t)} cy={y(pts[pts.length - 1].v)} r={2.2 * fontScale} fill={c} />
+			{/if}
 		{/if}
 	{/each}
 	{#if readout}
@@ -221,6 +246,9 @@
 		{#each n.lines as l, k (k)}
 			<text x={n.tx} y={n.ty + k * fs * 1.3} text-anchor={n.anchor} fill={TEXT} font-family={SERIF} font-size={fs}>{l}</text>
 		{/each}
+	{/each}
+	{#each starts as l (l.id)}
+		<text x={l.x - 8 * fontScale} y={l.y + fs * 0.35} text-anchor="end" fill={MUTED} font-family={NUM} font-size={fs * 0.9}>{fmt(l.v, unit)}</text>
 	{/each}
 	{#if endLabels !== 'none'}
 		{#each labels as l (l.id)}

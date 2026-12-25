@@ -66,9 +66,9 @@
 {#if def.recipe === 'ranked_bar'}
 	<RankedBar {rows} {ranges} {annotations} emphasis={def.emphasis.entity} rank={def.emphasis.rank} {unit} {name} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
 {:else if def.recipe === 'line'}
-	<Line {rows} {ranges} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
+	<Line {rows} {ranges} {annotations} scale={def.data.scale ?? null} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'small_multiples'}
-	<SmallMultiples {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} columns={G.columns} panelHeight={G.panelHeight} height={room.height} fontScale={G.fontScale} />
+	<SmallMultiples {rows} {annotations} scale={def.data.scale ?? null} emphasis={def.emphasis.entity} {unit} {name} width={G.width} columns={G.columns} panelHeight={G.panelHeight} height={room.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'rank_strip'}
 	<RankStrip {rows} {annotations} emphasis={def.emphasis.entity} geo={def.emphasis.geo || publication.subject || undefined} {name} width={G.width} fontScale={G.fontScale} />
 {:else if def.recipe === 'stacked_bar'}
@@ -76,7 +76,7 @@
 {:else if def.recipe === 'slope'}
 	<Slope {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'waves'}
-	<Waves {rows} {annotations} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
+	<Waves {rows} {annotations} scale={def.data.scale ?? null} emphasis={def.emphasis.entity} {unit} {name} width={G.width} height={G.height} fontScale={G.fontScale} />
 {:else if def.recipe === 'bar_table'}
 	<BarTable {rows} {annotations} emphasis={def.emphasis.entity} {name} {column} columnName={(c) => (byPeriod ? periodLabel(c) : c)} columns={columnOrder} order={rowOrder} width={G.width} height={G.barHeight} labelWidth={G.labelWidth} fontScale={G.fontScale} />
 {:else if def.recipe === 'paired_dots'}

@@ -59,6 +59,36 @@ export const fixtures: Fixture[] = [
 		rows: quarters.flatMap((q, i) => [row('US', 'US', q, 4 + i * 1.45 + wobble(i) * 0.8, 'percent'), row('US-OR', 'US-OR', q, 3.2 + i * 1.5 + wobble(i, 3) * 1.6, 'percent')])
 	},
 	{
+		// the value axis: a fall of a third, month by month over three years. The axis starts at zero, so the line
+		// falls by a third of its height; under the axis each year is printed once
+		def: def('line-from-zero', 'line', 'Hiring fell by a third in three years', 'Monthly hires as a share of staff, percent, January 2022 to December 2024 · illustrative values', 'firms',
+			{ entity: 'series', entity_labels: { firms: 'All firms' } }),
+		rows: Array.from({ length: 36 }, (_, i) => row('firms', 'XX', `${2022 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, 2.7 - i * 0.026 + wobble(i) * 0.12, 'percent', { series: 'firms' }))
+	},
+	{
+		// the value axis: values so close together that zero would press them into a sliver, so the axis is cut
+		def: def('line-narrow', 'line', 'The preference for meeting in person has barely moved', 'Share preferring to meet in person, percent · illustrative values', 'all',
+			{ entity: 'series', entity_labels: { all: 'All respondents' } }),
+		rows: years.map((y, i) => row('all', 'XX', y, 55 + i * 1.1 + wobble(i) * 1.5, 'percent', { series: 'all' }))
+	},
+	{
+		// the value axis: a score has no meaningful zero, so the definition names its whole scale and the axis runs 1 to 5
+		def: def('line-score', 'line', 'Ratings slipped, a little, on a five-point scale', 'Mean rating, 1 to 5 · illustrative values', 'app',
+			{ entity: 'series', entity_labels: { app: 'The assistant', other: 'Its rival' }, scale: [1, 5] }),
+		rows: years.flatMap((y, i) => [row('app', 'XX', y, 4.21 - i * 0.07 + wobble(i) * 0.05, 'score out of 5', { series: 'app' }), row('other', 'XX', y, 3.6 + i * 0.03 + wobble(i, 2) * 0.05, 'score out of 5', { series: 'other' })])
+	},
+	{
+		// two readings: two dots, the earlier hollow, joined by a dashed line, each with its value
+		def: def('line-two-readings', 'line', 'Hiring also slowed at firms that never adopted the tool', 'Monthly hires as a share of staff, percent, January 2022 and December 2024; nothing was published for the months between · illustrative values', 'never',
+			{ entity: 'series', entity_labels: { never: 'Firms that never adopted' } }),
+		rows: [row('never', 'XX', '2022-01', 2.7, 'percent', { series: 'never' }), row('never', 'XX', '2024-12', 1.8, 'percent', { series: 'never' })]
+	},
+	{
+		def: def('line-two-readings-several', 'line', 'Worry about jobs rose most; two other worries rose together', 'Share very worried, percent, 2025 and 2026; each line joins two published readings · illustrative values', 'jobs',
+			{ entity: 'series', entity_labels: { jobs: 'Losing jobs', privacy: 'Loss of privacy', errors: 'Wrong answers' } }),
+		rows: [row('jobs', 'XX', '2025', 29, 'percent', { series: 'jobs' }), row('jobs', 'XX', '2026', 41, 'percent', { series: 'jobs' }), row('privacy', 'XX', '2025', 27, 'percent', { series: 'privacy' }), row('privacy', 'XX', '2026', 30, 'percent', { series: 'privacy' }), row('errors', 'XX', '2025', 16, 'percent', { series: 'errors' }), row('errors', 'XX', '2026', 19, 'percent', { series: 'errors' })]
+	},
+	{
 		def: def('small-multiples', 'small_multiples', 'Every Western state has climbed; none has pulled away', 'Share of firms reporting AI use, percent, one panel per state · illustrative values', 'US-OR'),
 		rows: ['OR', 'WA', 'CA', 'ID', 'NV', 'CO'].flatMap((s, k) => years.map((y, i) => row(`US-${s}`, `US-${s}`, y, 3 + i * (2.2 + k * 0.25) + wobble(i, k) * 2, 'percent')))
 	},
