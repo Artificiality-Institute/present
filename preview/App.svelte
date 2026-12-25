@@ -101,6 +101,26 @@
 		</section>
 	{/each}
 
+	<section class="mt-14 border-t border-border pt-6" id="tile">
+		<div class="label mb-4">tile · 560 × 320 · the chart alone</div>
+		<p class="mb-4 max-w-[44rem] text-fg-2">For a card in a list: the page prints the headline above the picture, so the picture carries no headline, subtitle, mark or source line. Shown at the width of a card (380px) under the headline a card would print. Every label must be readable at this size and nothing may be cut off.</p>
+		<div class="flex flex-wrap items-start gap-6">
+			{#each [...fixtures, ...longWords] as f (f.def.id)}
+				{@const k = 380 / 560}
+				<div style="width:380px;">
+					<div style="font-family:var(--font-display); font-size:19px; line-height:1.22; margin-bottom:10px;">{f.def.claim}</div>
+					<div data-frame="{f.def.id}-tile" style="width:380px; height:{320 * k}px; overflow:hidden; box-shadow: var(--shadow-md);">
+						<div style="width:560px; height:320px; transform: scale({k}); transform-origin: top left;">
+							<ChartFrame frame="tile" headline={f.def.claim} subtitle={f.def.subtitle} {lineage} chartId={f.def.id}>
+								<Chart def={f.def} rows={shown(f)} frame="tile" />
+							</ChartFrame>
+						</div>
+					</div>
+				</div>
+			{/each}
+		</div>
+	</section>
+
 	<section class="mt-14 border-t border-border pt-6" id="long-words">
 		<div class="label mb-4">words too long for a share frame</div>
 		<p class="mb-4 max-w-[44rem] text-fg-2">A frame of a fixed size measures the room its headline, subtitle and source line leave, and the chart is drawn in that room. Look at the foot of each picture: the last bar, the bottom axis and every panel must be there, above the source line.</p>

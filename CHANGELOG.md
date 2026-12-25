@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 — 2026-12-25
+
+**A frame for a card in a list: the chart alone** (Dave, 2026-12-25, shown a list of chart cards on a phone, each a share picture with its headline in small type and the same headline printed large underneath: "This draws the eye below the chart as if the title is related to the chart below it").
+
+- **`tile`, a new frame, 560 × 320.** `ChartFrame` at `frame="tile"` draws no headline, subtitle, mark or source line: only the chart, with 16px around it. It is for a card whose page prints the headline itself, above the picture, and whose link leads to the chart's own page, where the source is. `Chart` at `frame="tile"` draws every recipe at the page's type size in that room, so a label in a card shown about 380px wide is read at roughly two thirds of its size on the chart's page; in the share picture a card used before, it was a third. A chart shorter than the tile (a big number, a rank strip) sits in the middle of it.
+- **A tile is not a share frame.** It carries no source and no credit, so it is never offered as a download or posted by itself: an app shows it only beside the chart's headline and a link to the chart.
+- **What changes in an app's charts**: nothing. No existing frame draws differently; the tile is drawn only where an app asks for it.
+- The preview page gains a section, "tile", with every chart on the page at the tile frame, at the width of a card, under the headline a card would print.
+
 ## 0.7.0 — 2026-12-25
 
 **A line's picture no longer makes a change look larger than it is** (Dave, 2026-12-24, shown a fall from 2.7% to 1.8% drawn from the top of the chart to the bottom: "the y axis min/max is creating more dramatic charts than we should be creating ... I worry that true information designers will find fault in some of our charts"). Three changes to `Line`, all of which change what some charts draw.
