@@ -11,7 +11,7 @@ It began as `packages/present/` in the Oregon AI Index and moved here on 2026-11
 | Layer | Repository | Holds | Changes |
 |---|---|---|---|
 | The look | `design-kit` (public) | Palette, type, logos, the chart roles (`css/charts.css`) and the chart style guide (`docs/charts.md`) | Rarely |
-| The drawing | `present` (this one, private) | Chart recipes, the chart frame, chart state, text slides, deck steps | Often |
+| The drawing | `present` (this one, public) | Chart recipes, the chart frame, chart state, text slides, deck steps | Often |
 | The content | each app | Its data, its file formats and their readers, its screens | Daily |
 
 Each layer installs the one above it at a pinned version. An app's data, lineage, file formats, editing screens, export and printing stay in the app.
@@ -91,15 +91,9 @@ npm run build       # builds the preview, as a smoke test
 
 A change to the chart *grammar* (a colour role, a line weight, a rule of the style guide) is a change to the design kit, not to this package.
 
-## Access: the repository is private
+## License and access: public MIT
 
-The design kit is public, so it installs anywhere. This repository is private, so anything that installs it without a person signed in needs a token: Vercel builds, and GitHub Actions in the apps.
-
-1. In GitHub, create a fine-grained personal access token: repository access to `present` only, permission **Contents: Read-only**, one-year expiry.
-2. Add it as `PRESENT_TOKEN` to each Vercel project that installs the package (Production and Preview), and as an Actions secret named `PRESENT_TOKEN` in each app's repository.
-3. Each app runs `node scripts/present-access.mjs` before `npm install` or `npm ci`. The script tells Git to use the token for this one repository; with no token set (a person's own machine, signed in to GitHub) it does nothing.
-
-Not yet tested on Vercel or in Actions: the first deploy after the token is added is the test. Making this repository public would remove the need for all of it; that is the open-source decision recorded in the Index's architecture draft.
+Like `@artificiality/design-kit`, this repository is public under the MIT License (`LICENSE`). Consuming projects on Vercel and in GitHub Actions install it directly over `git+https://` pinned to a release tag, with no `PRESENT_TOKEN` or access script needed.
 
 ## Known Index-isms, to lift when a second app needs them lifted
 
