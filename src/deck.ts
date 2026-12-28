@@ -4,8 +4,8 @@
  * resolves each chart slide's definition, rows and lineage and hands the result to the player, the
  * reading page and the print page, which render the same Slide component.
  */
-import type { ChartDefinition, ChartState, Lineage, Row } from './types';
-import { defaultState, selectRows } from './state';
+import type { ChartDefinition, ChartState, Lineage, Row } from './types.ts';
+import { defaultState, selectRows } from './state.ts';
 
 /** One step of a chart's build: the parts of the chart state it changes, and whether annotations show. */
 export interface Build {

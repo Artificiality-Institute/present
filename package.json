@@ -1,9 +1,9 @@
 {
 	"name": "@artificiality/present",
-	"version": "0.8.0",
+	"version": "2.0.0",
 	"license": "MIT",
 	"type": "module",
-	"description": "The Institute's presentation layer: chart recipes, the chart frame and chart state, text slides and deck steps, as Svelte 5 components imported as source. Draws in the design kit's chart grammar.",
+	"description": "The Institute's presentation layer v2: responsive and keyboard-accessible chart recipes, email/social/print frames, cited-vs-latest vintage switcher, accessible DataTable and ExplorerControls, standalone SVG export, and 16:9 DeckPlayer.",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/Artificiality-Institute/present"
@@ -19,6 +19,7 @@
 	},
 	"files": [
 		"src",
+		"scripts",
 		"README.md",
 		"CLAUDE.md",
 		"AGENTS.md",
@@ -26,11 +27,11 @@
 	],
 	"scripts": {
 		"preview": "design-kit-install preview/public && vite",
-		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-check --tsconfig ./tsconfig.json && node --experimental-strip-types scripts/test-present.ts",
 		"build": "design-kit-install preview/public && vite build"
 	},
 	"peerDependencies": {
-		"@artificiality/design-kit": ">=1.1.0",
+		"@artificiality/design-kit": ">=1.1.0 || ^2.0.0",
 		"svelte": "^5.0.0"
 	},
 	"dependencies": {

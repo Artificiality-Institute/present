@@ -17,10 +17,13 @@
 	import type { Row, Annotation, RangeMark } from '../types';
 	import { fmt, fmtTick, wrapText } from '../format';
 	import { periodDate } from '../state';
-	import { valueDomain, yearTicks } from '../axis';
+	import { nudgeLabels, valueDomain, yearTicks } from '../axis';
 	import { svgPoint } from '../pointer';
+	import { getPublication } from '../publication';
 	import { EMPH, SECOND, CONTEXT, CONTEXT_STRONG, FAINT, GRID, TEXT, MUTED, PAPER, LABEL, NUM, SERIF } from '../palette';
 	import Tooltip from '../frames/Tooltip.svelte';
+
+	const publication = getPublication();
 
 	let {
 		rows,
@@ -56,19 +59,20 @@
 	const longest = $derived(Math.max(0, ...[...new Set(rows.map((r) => r.entity))].filter((e) => !faint.includes(e)).map((e) => name(e).length)));
 	const mr = $derived(endLabels === 'none' ? 10 * fontScale : endLabels === 'value' ? 46 * fontScale : Math.min(Math.max(labelRight, longest * 0.56 * fs + 56 * fontScale), width * 0.42));
 
+	const comparator = $derived(publication.comparator ?? 'US');
 	const series = $derived.by(() => {
 		const m = new Map<string, { t: Date; v: number; p: string }[]>();
 		for (const r of rows) (m.get(r.entity) ?? m.set(r.entity, []).get(r.entity)!).push({ t: periodDate(r.period), v: r.value, p: r.period });
 		for (const pts of m.values()) pts.sort((a, b) => +a.t - +b.t);
-		// draw order: faint, context, US, secondary, emphasis last so it sits on top
-		const rank = (id: string) => (id === emphasis ? 4 : id === secondary ? 3 : id === 'US' ? 2 : faint.includes(id) ? 0 : 1);
+		// draw order: faint, context, comparator, secondary, emphasis last so it sits on top
+		const rank = (id: string) => (id === emphasis ? 4 : id === secondary ? 3 : comparator && id === comparator ? 2 : faint.includes(id) ? 0 : 1);
 		return [...m.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
 	});
 	const all = $derived([...rows.map((r) => r.value), ...ranges.flatMap((g) => [g.low, g.high])]);
 	const yDomain = $derived.by((): [number, number] => {
 		if (domain) return domain;
 		const [lo, hi] = extent(all) as [number | undefined, number | undefined];
-		return valueDomain(lo, hi, { scale, zero });
+		return valueDomain(lo, hi, { scale, zero, unit });
 	});
 	// a score's scale is drawn end to end, not rounded outward
 	const y = $derived(scale && !domain ? scaleLinear().domain(yDomain).range([height - mb, mt]) : scaleLinear().domain(yDomain).range([height - mb, mt]).nice(4));
@@ -99,28 +103,23 @@
 	const periods = $derived([...new Set(rows.map((r) => r.period))].sort((a, b) => +periodDate(a) - +periodDate(b)));
 
 	function color(id: string) {
-		return id === emphasis ? EMPH : id === secondary ? SECOND : hovered === id ? CONTEXT_STRONG : id === 'US' ? CONTEXT_STRONG : faint.includes(id) ? FAINT : CONTEXT;
+		return id === emphasis ? EMPH : id === secondary ? SECOND : hovered === id ? CONTEXT_STRONG : comparator && id === comparator ? CONTEXT_STRONG : faint.includes(id) ? FAINT : CONTEXT;
 	}
 	function path(pts: { t: Date; v: number }[]) {
 		return pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
 	}
-	// end labels, nudged apart so they never overlap
+	// end labels, nudged apart and clamped within the plot height so bottom labels never clip
 	const labels = $derived.by(() => {
 		const items = series
 			.filter(([id]) => !faint.includes(id))
-			.map(([id, pts]) => ({ id, y: y(pts[pts.length - 1].v), v: pts[pts.length - 1].v }))
-			.sort((a, b) => a.y - b.y);
-		let last = -Infinity;
-		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
-		return items;
+			.map(([id, pts]) => ({ id, y: y(pts[pts.length - 1].v), v: pts[pts.length - 1].v }));
+		return nudgeLabels(items, fs * 1.15, mt + fs * 0.4, height - mb + fs * 0.2);
 	});
 	// the earlier value of each two-reading series, left of its dot, nudged apart like the end labels
 	const starts = $derived.by(() => {
 		if (!pairs) return [];
-		const items = series.filter(([id]) => !faint.includes(id)).map(([id, pts]) => ({ id, x: x(pts[0].t), y: y(pts[0].v), v: pts[0].v })).sort((a, b) => a.y - b.y);
-		let last = -Infinity;
-		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
-		return items;
+		const items = series.filter(([id]) => !faint.includes(id)).map(([id, pts]) => ({ id, x: x(pts[0].t), y: y(pts[0].v), v: pts[0].v }));
+		return nudgeLabels(items, fs * 1.15, mt + fs * 0.4, height - mb + fs * 0.2);
 	});
 	// a range around a value: for each series that has any, the band from its lows to its highs, in time order
 	const bands = $derived.by(() => {
@@ -191,10 +190,38 @@
 		if (!at.length) return null;
 		return { px: x(periodDate(hoverP)), at };
 	});
+	function onKeydown(e: KeyboardEvent) {
+		if (!periods.length) return;
+		const cur = hoverP ? periods.indexOf(hoverP) : -1;
+		if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+			e.preventDefault();
+			const next = cur < 0 ? periods.length - 1 : Math.min(periods.length - 1, cur + 1);
+			hoverP = periods[next];
+			pointer = { x: x(periodDate(hoverP)), y: height * 0.35 };
+		} else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			const prev = cur <= 0 ? 0 : cur - 1;
+			hoverP = periods[prev];
+			pointer = { x: x(periodDate(hoverP)), y: height * 0.35 };
+		} else if (e.key === 'Escape') {
+			onLeave();
+		}
+	}
+	const descText = $derived.by(() => {
+		const visible = series.filter(([id]) => !faint.includes(id));
+		if (!visible.length || !periods.length) return 'Line chart over time.';
+		const emPts = visible.find(([id]) => id === emphasis)?.[1] ?? visible[0][1];
+		const emId = visible.find(([id]) => id === emphasis)?.[0] ?? visible[0][0];
+		const first = emPts[0];
+		const last = emPts[emPts.length - 1];
+		return `Line chart from ${periods[0]} to ${periods[periods.length - 1]} (${visible.length} series). ${name(emId)} moves from ${fmt(first.v, unit)} (${first.p}) to ${fmt(last.v, unit)} (${last.p}).`;
+	});
 </script>
 
 <div style="position:relative; width:{width}px; max-width:100%;">
-<svg bind:this={svgEl} viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label="Line chart" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;" onpointermove={onMove} onpointerleave={onLeave}>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<svg bind:this={svgEl} viewBox="0 0 {width} {height}" {width} {height} role="img" tabindex={showAxis ? 0 : undefined} aria-label="Line chart" font-family={LABEL} font-size={fs} style="display:block; max-width:100%; height:auto;" onpointermove={onMove} onpointerleave={onLeave} onkeydown={showAxis ? onKeydown : undefined} onblur={onLeave}>
+	<desc>{descText}</desc>
 	{#each ticks as t (t)}
 		<line x1={ml} x2={width - mr} y1={y(t)} y2={y(t)} stroke={t === 0 ? CONTEXT_STRONG : GRID} stroke-width={t === 0 ? 0.75 : 0.5} />
 		{#if showAxis}<text x={ml - 6 * fontScale} y={y(t) + fs * 0.35} text-anchor="end" fill={MUTED} font-family={NUM} font-size={fs * 0.9}>{fmtTick(t, unit, ticks)}</text>{/if}

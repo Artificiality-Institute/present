@@ -1,5 +1,5 @@
-import type { ChartDefinition, ChartState, Row } from './types';
-import { geoName } from './geo';
+import type { ChartDefinition, ChartState, Row } from './types.ts';
+import { geoName } from './geo.ts';
 
 /** Recipes that show one period at a time (the period control); every other recipe takes a range. */
 export function onePeriod(recipe: string): boolean {

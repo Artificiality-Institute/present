@@ -4,23 +4,38 @@
  * it up:
  *
  *   import { setPublication } from '@artificiality/present';
- *   setPublication({ name: 'Oregon AI Index', subject: 'US-OR' });
+ *   setPublication({
+ *     name: 'Our Lives with AI',
+ *     subject: 'US-OR',
+ *     comparator: 'US',
+ *     permalinkBase: 'https://commons.artificialityinstitute.org/charts'
+ *   });
  *
  * Without a declaration a source line carries the sources alone.
  */
 import { getContext, setContext } from 'svelte';
 
 export interface Publication {
-	/** the credit on the source line, e.g. "Oregon AI Index"; empty for none */
+	/** the credit on the source line, e.g. "Our Lives with AI"; empty for none */
 	name: string;
 	/** the licence printed on share frames */
 	license: string;
-	/** the geography the publication is about and marks on every chart (the kit's chart guide calls it the subject), e.g. "US-OR" */
+	/** the geography or entity the publication is about and marks on rank strips, e.g. "US-OR" */
 	subject: string;
+	/** optional benchmark comparator drawn in stronger context gray on line charts (e.g. "US"); empty for none */
+	comparator: string;
+	/** optional base URL (without trailing slash) for static/email frame permalinks, e.g. "https://commons.artificialityinstitute.org/charts" */
+	permalinkBase: string;
 }
 
 const KEY = Symbol('present:publication');
-const NONE: Publication = { name: '', license: 'CC BY 4.0', subject: '' };
+const NONE: Publication = {
+	name: '',
+	license: 'CC BY 4.0',
+	subject: '',
+	comparator: 'US',
+	permalinkBase: ''
+};
 
 /** Call during a component's setup (a root layout); applies to everything rendered inside it. */
 export function setPublication(p: Partial<Publication>): void {
