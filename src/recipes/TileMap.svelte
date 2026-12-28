@@ -86,12 +86,28 @@
 	{#each Object.entries(GRID_AT) as [st, [c, r]] (st)}
 		{@const row = byState.get(st)}
 		{@const em = row?.entity === emphasis}
-		{@const dark = row ? shade(row.value) >= 3 : false}
+		{@const dark = row ? shade(row.value) >= 4 : false}
 		{@const x = x0 + c * tile + gap / 2}
 		{@const y = r * tile + gap / 2}
 		{@const s = tile - gap}
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<g onpointerenter={() => (hovered = row ? st : null)} onpointerleave={() => (hovered = null)}>
+		<!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_tabindex -->
+		<g
+			tabindex={row ? 0 : undefined}
+			role={row ? 'button' : undefined}
+			aria-label={row ? `${name(row.entity)}: ${cellValue(row.value, unit, whole)} (${ordinal(ranked.indexOf(st) + 1)} of ${ranked.length})` : undefined}
+			onpointerenter={() => (hovered = row ? st : null)}
+			onpointerleave={() => (hovered = null)}
+			onfocus={() => {
+				if (row) {
+					hovered = st;
+					pointer = { x: x + s / 2, y };
+				}
+			}}
+			onblur={() => {
+				hovered = null;
+				pointer = null;
+			}}
+		>
 			<rect {x} {y} width={s} height={s} fill={row ? SEQ[shade(row.value)] : 'none'} stroke={row ? 'none' : GRID} stroke-width="0.75" />
 			{#if em || hovered === st}<rect x={x + 1.25 * fontScale} y={y + 1.25 * fontScale} width={s - 2.5 * fontScale} height={s - 2.5 * fontScale} fill="none" stroke={em ? EMPH : TEXT} stroke-width={(em ? 2.5 : 1.25) * fontScale} />{/if}
 			<text x={x + s / 2} y={y + s / 2 + (printed && row ? -fs * 0.12 : fs * 0.35)} text-anchor="middle" fill={!row ? MUTED : dark ? PAPER : TEXT} font-weight={em ? 600 : 400}>{st}</text>

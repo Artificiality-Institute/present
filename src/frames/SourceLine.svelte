@@ -1,19 +1,66 @@
 <script lang="ts">
 	/**
 	 * The foot of every chart: publisher and dataset per source, then the publication's credit, the chart's
-	 * id and, on share frames, the licence. The publication is declared once by the app (setPublication).
+	 * id, optional pinned vintage (`data_as_of`), and on static/email/share frames, the licence and permalink.
 	 */
 	import type { Lineage } from '../types';
 	import { getPublication } from '../publication';
-	let { lineage, chartId = '', fontScale = 1, showLicense = false }: { lineage: Lineage; chartId?: string; fontScale?: number; showLicense?: boolean } = $props();
+
+	let {
+		lineage,
+		chartId = '',
+		vintage = '',
+		permalink = '',
+		fontScale = 1,
+		showLicense = false
+	}: {
+		lineage: Lineage;
+		chartId?: string;
+		/** Pinned vintage / data_as_of label (e.g. "2027.0"); falls back to latest snapshot vintage when shown on static frames. */
+		vintage?: string;
+		/** Explicit permalink printed on static/email/share frames; falls back to publication.permalinkBase + chartId. */
+		permalink?: string;
+		fontScale?: number;
+		showLicense?: boolean;
+	} = $props();
+
 	const publication = getPublication();
-	// "Oregon AI Index, chart btos-firm-adoption · CC BY 4.0": each part only when there is one
-	const credit = $derived(
-		[[publication.name, chartId ? `chart ${chartId}` : ''].filter(Boolean).join(', '), showLicense ? publication.license : ''].filter(Boolean).join(' · ')
+
+	const resolvedVintage = $derived(
+		vintage ||
+			(showLicense
+				? [...(lineage.snapshots ?? [])].map((s) => s.vintage).filter(Boolean).sort().pop() ?? ''
+				: '')
 	);
-	/** Short names for the foot of a chart: publisher once, dataset names cut at their first qualifier. The lineage panel has the long form. */
+
+	const resolvedPermalink = $derived(
+		permalink ||
+			(showLicense && publication.permalinkBase && chartId
+				? `${publication.permalinkBase.replace(/\/$/, '')}/${chartId}${resolvedVintage ? `?as_of=${encodeURIComponent(resolvedVintage)}` : ''}`
+				: '')
+	);
+
+	const credit = $derived(
+		[
+			[
+				publication.name,
+				chartId ? `chart ${chartId}` : '',
+				resolvedVintage ? `data as of ${resolvedVintage}` : ''
+			]
+				.filter(Boolean)
+				.join(', '),
+			showLicense ? publication.license : '',
+			resolvedPermalink ? resolvedPermalink.replace(/^https?:\/\//, '') : ''
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
+
 	function short(name: string, publisher: string) {
-		const parts = name.split(/ \(| - |; |: /).map((x) => x.trim()).filter(Boolean);
+		const parts = name
+			.split(/ \(| - |; |: /)
+			.map((x) => x.trim())
+			.filter(Boolean);
 		return (parts.find((x) => x.toLowerCase() !== pub(publisher).toLowerCase()) ?? parts[0]) ?? name;
 	}
 	function pub(p: string) {
@@ -31,6 +78,10 @@
 	});
 </script>
 
-<p style="font-family:var(--font-ui);color:var(--ink-500); font-size: {10.5 * fontScale}px; line-height: 1.4; margin: 0;">
-	Source: {sources.join('; ')}.{credit ? ` ${credit.charAt(0).toUpperCase()}${credit.slice(1)}.` : ''}
+<p
+	style="font-family:var(--font-ui);color:var(--ink-500); font-size: {10.5 * fontScale}px; line-height: 1.4; margin: 0;"
+>
+	{#if sources.length}Source: {sources.join('; ')}.{/if}{credit
+		? `${sources.length ? ' ' : ''}${credit.charAt(0).toUpperCase()}${credit.slice(1)}.`
+		: ''}
 </p>

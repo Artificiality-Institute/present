@@ -11,7 +11,7 @@
 	import type { Row, Annotation } from '../types';
 	import { fmt, fmtTick, wrapText } from '../format';
 	import { periodDate } from '../state';
-	import { valueDomain, yearTicks } from '../axis';
+	import { nudgeLabels, valueDomain, yearTicks } from '../axis';
 	import { svgPoint } from '../pointer';
 	import { EMPH, CONTEXT, CONTEXT_STRONG, GRID, TEXT, MUTED, PAPER, LABEL, NUM, SERIF } from '../palette';
 	import Tooltip from '../frames/Tooltip.svelte';
@@ -43,7 +43,7 @@
 		for (const pts of m.values()) pts.sort((a, b) => +a.t - +b.t);
 		return [...m.entries()].sort(([a], [b]) => (a === emphasis ? 1 : 0) - (b === emphasis ? 1 : 0));
 	});
-	const yd = $derived.by((): [number, number] => { const [lo, hi] = extent(rows, (r) => r.value) as [number, number]; return scale && scale[1] > scale[0] ? valueDomain(lo, hi, { scale }) : [Math.min(0, lo ?? 0), (hi ?? 1) * 1.08]; });
+	const yd = $derived.by((): [number, number] => { const [lo, hi] = extent(rows, (r) => r.value) as [number, number]; return valueDomain(lo, hi, { scale, zero: !scale, unit }); });
 	const y = $derived(scaleLinear().domain(yd).range([height - mb, mt]).nice(4));
 	const ticks = $derived(y.ticks(4));
 	const ml = $derived(10 * fontScale + Math.max(0, ...ticks.map((t) => fmtTick(t, unit, ticks).length)) * 0.62 * fs);
@@ -54,10 +54,8 @@
 	// dates labelled by year alone: where two of them would print the same year, one label a year instead
 	const xticks = $derived.by(() => { const n = Math.max(2, Math.min(7, Math.floor((width - ml - mr) / (70 * fontScale)))); const t = x.ticks(n); return new Set(t.map(tickLabel)).size < t.length ? yearTicks(xd, n) : t; });
 	const labels = $derived.by(() => {
-		const items = series.map(([id, pts]) => ({ id, y: y(pts[pts.length - 1].v), x: x(pts[pts.length - 1].t) })).sort((a, b) => a.y - b.y);
-		let last = -Infinity;
-		for (const it of items) { it.y = Math.max(it.y, last + fs * 1.15); last = it.y; }
-		return items;
+		const items = series.map(([id, pts]) => ({ id, y: y(pts[pts.length - 1].v), x: x(pts[pts.length - 1].t) }));
+		return nudgeLabels(items, fs * 1.15, mt + fs * 0.4, height - mb + fs * 0.2);
 	});
 	const periods = $derived([...new Set(rows.map((r) => r.period))].sort((a, b) => +periodDate(a) - +periodDate(b)));
 	function onMove(e: PointerEvent) {

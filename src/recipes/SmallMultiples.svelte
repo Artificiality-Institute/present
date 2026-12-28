@@ -32,8 +32,8 @@
 		return [emphasis, ...ids.filter((e) => e !== emphasis).sort((a, b) => name(a).localeCompare(name(b)))].filter((e) => ids.includes(e));
 	});
 	const domain = $derived.by((): [number, number] => {
-		const [lo, hi] = extent(rows, (r) => r.value) as [number, number];
-		return scale && scale[1] > scale[0] ? valueDomain(lo, hi, { scale }) : [Math.min(0, lo ?? 0), hi ?? 1];
+		const [lo, hi] = extent(rows, (r) => r.value) as [number | undefined, number | undefined];
+		return valueDomain(lo, hi, { scale, zero: !scale, unit });
 	});
 	// One panel at type scale 1: its title (12px type on the kit's body leading, and the gap under it), the gap
 	// between panels, and the least a panel can be and still be read.

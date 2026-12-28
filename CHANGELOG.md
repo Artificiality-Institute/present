@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 — 2026-12-28
+
+**Public MIT release + responsive mobile geometry, zero-baseline accuracy for low shares, keyboard/table accessibility, newsletter email frame, cited-vs-latest vintage switcher, and reusable 16:9 deck player.**
+
+- **Container-responsive `page` geometry (`Chart.svelte`, `RankedBar.svelte`)**: `Chart` measures the container width (`300px–720px`) via `bind:clientWidth` on `page` frames so phones get true `11px` SVG type instead of a shrunk `720px` picture, `SmallMultiples` adapts to `1` / `2` / `3` columns, and `RankedBar` stacks labels above bars (`labelAbove`) on narrow screens (`< 440px`).
+- **Low-magnitude zero-baseline accuracy & bottom label clamping (`axis.ts`, `Line.svelte`, `Waves.svelte`, `SmallMultiples.svelte`)**: Non-negative shares, counts, and rates at or below `25` (`LOW_MAGNITUDE_ZERO_CEILING`) now always start at zero so a small move like `18% → 21%` never fills the whole height; `nudgeLabels()` clamps nudged right-end labels within the plot floor so bottom labels never clip; `palette.ts` exports `SERIES` (`1..8`) and `DIV` (`1..7`).
+- **Accessibility & contrast (`TileMap.svelte`, `DataTable.svelte`, `ExplorerControls.svelte`)**: Fixes `TileMap` text contrast on `shade === 3` (`--seq-4`) so all 5 shades achieve `>= 4.75:1` WCAG AA contrast; adds rich `<desc>` summaries and keyboard arrow/focus inspection across `Line`, `RankedBar`, and `TileMap`; exports `<DataTable>` (`collapsible` or `srOnly`) and `<ExplorerControls>`.
+- **Email static frame, permalink/vintage source line, snapshot switcher, SVG serializer, and `<DeckPlayer>`**: Adds `frame="email"` (`600 × 420`, rendered `@2x` for newsletters) with `vintage` (`data_as_of`) and `permalink` support in `SourceLine`; adds the `As cited (@vintage) ↔ Latest data` segmented switcher on `ChartFrame`; exports `serializeChartSvg()` for standalone `.svg` export and `<DeckPlayer>` for 16:9 presentations; generalizes `Publication` (`comparator`, `permalinkBase`).
+
 ## 0.8.0 — 2026-12-25
 
 **A frame for a card in a list: the chart alone** (Dave, 2026-12-25, shown a list of chart cards on a phone, each a share picture with its headline in small type and the same headline printed large underneath: "This draws the eye below the chart as if the title is related to the chart below it").
