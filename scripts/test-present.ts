@@ -3,6 +3,13 @@ import { nudgeLabels, valueDomain } from '../src/axis.ts';
 import { DIV, SERIES } from '../src/palette.ts';
 import { rowsFromTable } from '../src/table.ts';
 import { buildSteps, positions } from '../src/deck.ts';
+import {
+	carouselImageNames,
+	isCarouselNumber,
+	parseCarouselInline,
+	parseCarouselPost
+} from '../src/carousels/parse.ts';
+import { CAROUSEL_FRAMES } from '../src/carousels/frames.ts';
 import type { ChartDefinition } from '../src/types.ts';
 
 // 1. Low-percentage / small-magnitude zero-baseline accuracy rule
@@ -63,4 +70,44 @@ const steps = buildSteps(sampleDef, [{ entities: ['US-OR'] }, { entities: ['US-O
 assert.equal(steps.length, 2);
 assert.equal(positions([{ steps: 1 }, { steps: 2 }]).length, 3);
 
-console.log('ok   present v2.0 unit tests passed');
+// 5. Unified Carousel parser & XSS-safe inline span tokenizer (v2.1)
+const parsedCarousel = parseCarouselPost(`---
+title: Irreducible Work
+date: 2026-12-28
+mood: ink
+derived_from: read/irx
+---
+# Irreducible *Work*
+Why **judgment** stays human.
+---
+## 42%
+Share of firms reorganizing roles.
+---
+- First **core** step
+- Second *calm* step
+
+Closing paragraph after list.
+---
+![Diagram](chart-1.png)
+`);
+assert.equal(parsedCarousel.slides.length, 4);
+assert.equal(parsedCarousel.derivedFrom, 'read/irx');
+assert.equal(parsedCarousel.slides[0].type, 'title');
+assert.equal(parsedCarousel.slides[1].type, 'number');
+assert.equal(parsedCarousel.slides[2].type, 'list');
+assert.deepEqual(parsedCarousel.slides[2].after, ['Closing paragraph after list.']);
+assert.equal(parsedCarousel.slides[3].type, 'image');
+assert.deepEqual(carouselImageNames(parsedCarousel), ['chart-1.png']);
+assert.ok(isCarouselNumber('42%'));
+assert.equal(CAROUSEL_FRAMES.portrait.w, 1080);
+
+const inlineSpans = parseCarouselInline('Hello **bold** and *italic* world');
+assert.deepEqual(inlineSpans, [
+	{ kind: 'text', text: 'Hello ' },
+	{ kind: 'bold', text: 'bold' },
+	{ kind: 'text', text: ' and ' },
+	{ kind: 'italic', text: 'italic' },
+	{ kind: 'text', text: ' world' }
+]);
+
+console.log('ok   present v2.1 unit tests passed');

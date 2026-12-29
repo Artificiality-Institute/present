@@ -35,3 +35,4 @@ export { serializeChartSvg } from './svg-export';
 export { buildSteps, stepRows, positions } from './deck';
 export { default as TextSlideView } from './slides/TextSlide.svelte';
 export { default as DeckPlayer } from './slides/DeckPlayer.svelte';
+export * from './carousels/index';

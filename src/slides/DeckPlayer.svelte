@@ -16,12 +16,15 @@
 		kicker = '',
 		mark = '',
 		slides,
+		syncChannel,
 		onExit
 	}: {
 		title: string;
 		kicker?: string;
 		mark?: string;
 		slides: ResolvedSlide[];
+		/** Optional BroadcastChannel name for keeping a separate presenter-notes window in step. */
+		syncChannel?: string;
 		onExit?: () => void;
 	} = $props();
 
@@ -40,13 +43,37 @@
 	const activeSlide = $derived(slides[safePos.slide]);
 	const scale = $derived(Math.min(innerWidth / 1920, (showNotes ? innerHeight * 0.76 : innerHeight) / 1080));
 
+	let channel: BroadcastChannel | null = null;
+
+	$effect(() => {
+		if (!syncChannel || typeof BroadcastChannel === 'undefined') return;
+		const bc = new BroadcastChannel(syncChannel);
+		channel = bc;
+		bc.onmessage = (ev: MessageEvent<{ type?: string; posIndex?: number }>) => {
+			if (ev.data?.type === 'pos' && typeof ev.data.posIndex === 'number') {
+				const clamped = Math.max(0, Math.min(totalSteps - 1, ev.data.posIndex));
+				if (clamped !== posIndex) posIndex = clamped;
+			}
+		};
+		return () => {
+			bc.close();
+			if (channel === bc) channel = null;
+		};
+	});
+
+	function setPos(nextIdx: number) {
+		const clamped = Math.max(0, Math.min(totalSteps - 1, nextIdx));
+		posIndex = clamped;
+		channel?.postMessage({ type: 'pos', posIndex: clamped });
+	}
+
 	function go(delta: number) {
-		posIndex = Math.max(0, Math.min(totalSteps - 1, posIndex + delta));
+		setPos(posIndex + delta);
 	}
 
 	function jumpToSlide(slideIdx: number) {
 		const found = posList.findIndex((p) => p.slide === slideIdx);
-		if (found >= 0) posIndex = found;
+		if (found >= 0) setPos(found);
 		overview = false;
 	}
 
