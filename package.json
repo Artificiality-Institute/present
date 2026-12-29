@@ -1,9 +1,9 @@
 {
 	"name": "@artificiality/present",
-	"version": "2.0.0",
+	"version": "2.1.0",
 	"license": "MIT",
 	"type": "module",
-	"description": "The Institute's presentation layer v2: responsive and keyboard-accessible chart recipes, email/social/print frames, cited-vs-latest vintage switcher, accessible DataTable and ExplorerControls, standalone SVG export, and 16:9 DeckPlayer.",
+	"description": "The Institute's presentation layer v2.1: responsive and keyboard-accessible chart recipes, email/social/print frames, cited-vs-latest vintage switcher, accessible DataTable and ExplorerControls, standalone SVG export, 16:9 DeckPlayer with presenter sync, and unified social/editorial Carousels.",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/Artificiality-Institute/present"
@@ -15,6 +15,11 @@
 			"svelte": "./src/index.ts",
 			"types": "./src/index.ts",
 			"default": "./src/index.ts"
+		},
+		"./carousels": {
+			"svelte": "./src/carousels/index.ts",
+			"types": "./src/carousels/index.ts",
+			"default": "./src/carousels/index.ts"
 		}
 	},
 	"files": [
