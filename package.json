@@ -1,6 +1,6 @@
 {
 	"name": "@artificiality/present",
-	"version": "2.1.0",
+	"version": "2.2.0",
 	"license": "MIT",
 	"type": "module",
 	"description": "The Institute's presentation layer v2.1: responsive and keyboard-accessible chart recipes, email/social/print frames, cited-vs-latest vintage switcher, accessible DataTable and ExplorerControls, standalone SVG export, 16:9 DeckPlayer with presenter sync, and unified social/editorial Carousels.",

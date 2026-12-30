@@ -61,6 +61,7 @@ const sampleDef: ChartDefinition = {
 	data: { indicator: 'ai_use', geo_level: 'state', period: '2026' },
 	claim: 'Oregon firms adopt AI at 21%.',
 	subtitle: 'Share of businesses, 2026',
+	footnote: 'Excludes non-employer sole proprietorships.',
 	emphasis: { entity: 'US-OR' },
 	template: '{measure} in {period}',
 	explore: { entities: 'all' },
@@ -68,6 +69,7 @@ const sampleDef: ChartDefinition = {
 };
 const steps = buildSteps(sampleDef, [{ entities: ['US-OR'] }, { entities: ['US-OR', 'US'] }]);
 assert.equal(steps.length, 2);
+assert.equal(steps[0].def.footnote, 'Excludes non-employer sole proprietorships.');
 assert.equal(positions([{ steps: 1 }, { steps: 2 }]).length, 3);
 
 // 5. Unified Carousel parser & XSS-safe inline span tokenizer (v2.1)
