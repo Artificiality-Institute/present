@@ -40,8 +40,10 @@ export interface ChartDefinition {
 	data: DataQuery;
 	/** the headline: a finding, written by hand */
 	claim: string;
-	/** the measure: what is counted, unit, population, period, caveat */
+	/** the measure: what is counted, unit, population, period */
 	subtitle: string;
+	/** quiet methodological caveat, sample denominator, or series note printed at the foot of the frame above Source: */
+	footnote?: string;
 	notes?: string;
 	/** entity: the series the chart is about. geo: for a rank strip, the place whose rank is drawn (e.g. "US-OR"); a chart names its own place, so the same chart reads the same in every publication. rank: for a ranked bar, whether the emphasised bar says its rank ("24th of 51"); by default it does when there are more than four bars */
 	emphasis: { entity: string; geo?: string; rank?: boolean };

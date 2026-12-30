@@ -13,6 +13,7 @@
 		frame = 'page',
 		headline,
 		subtitle,
+		footnote = '',
 		lineage,
 		chartId = '',
 		mark = '',
@@ -27,6 +28,8 @@
 		frame?: Frame;
 		headline: string;
 		subtitle: string;
+		/** Optional methodological caveat or denominator note rendered quietly above the Source: credit line. */
+		footnote?: string;
 		lineage: Lineage;
 		chartId?: string;
 		mark?: string;
@@ -156,6 +159,14 @@
 	</div>
 	{#if words}
 		<footer style="margin-top:{10 * s.scale}px;">
+			{#if footnote.trim()}
+				<p
+					class="chart-footnote"
+					style="font-family:var(--font-serif);color:var(--ink-500); font-size:{11 * s.scale}px; line-height:1.38; margin:0 0 {4 * s.scale}px;"
+				>
+					Note: {footnote.trim().replace(/^note:\s*/i, '')}
+				</p>
+			{/if}
 			<SourceLine
 				{lineage}
 				{chartId}

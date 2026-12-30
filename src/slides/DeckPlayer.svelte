@@ -137,6 +137,7 @@
 			frame="slide"
 			headline={step.headline}
 			subtitle={step.subtitle}
+			footnote={step.def.footnote ?? ''}
 			lineage={slide.lineage}
 			chartId={slide.chart}
 			{mark}
